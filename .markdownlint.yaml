@@ -1,0 +1,8 @@
+# Structural markdown checks; prettier formats the files.
+default: true
+MD013: false # line length: prettier and long tables/links own the layout
+MD033:
+  allowed_elements: [br] # line breaks inside table cells (other_similar_tools_comparison.md)
+MD041: false # CLAUDE.md is the one-line import `@AGENTS.md`
+MD024:
+  siblings_only: true # CHANGELOG.md repeats "Added"/"Changed" under each version

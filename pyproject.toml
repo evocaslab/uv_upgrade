@@ -41,14 +41,15 @@ dev = [
     # [typing]-[END]
     # [testing]-[BEGIN]
     "pytest>=9.0.2",
-    "pytest-benchmark>=5.2.3",
+    # Property-based tests (version parsing, dependency rewriting)
+    "hypothesis>=6.140",
     # Coverage gate
     "pytest-cov>=7.0.0",
     # [testing]-[END]
     # Extra checker. Used by Zed.
     "basedpyright>=1.37.1",
     # Linter and formatter (also a prek hook; here for `uv run ruff` and the poe tasks)
-    "ruff>=0.17.2",
+    "ruff>=0.17.1",
     # Task runner
     "poethepoet>=0.40.0",
     # Dead code checker
@@ -66,7 +67,7 @@ uv-upgrade = "uv_upx:main_short"
 uv-upx = "uv_upx:main"
 
 [build-system]
-requires = ["uv_build>=0.9.15,<0.10.0"]
+requires = ["uv_build>=0.13.0,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.poe.tasks]
@@ -123,7 +124,6 @@ warn_required_dynamic_aliases = true
 [tool.ruff]
 line-length = 120
 fix = true
-unsafe-fixes = true
 show-fixes = true
 
 extend-exclude = [
@@ -134,6 +134,8 @@ extend-select = [
     "ALL",
 ]
 extend-ignore = [
+    # COM812: conflicts with `ruff format` (it would rewrite the byte-identical vendored scripts/needs.py).
+    "COM812",
     # D1: Missing docstring. Names and types describe most of the code; 160+ places would need filler text.
     "D1",
     # FLY002: Consider an f-string instead of `str.join`. Long messages are built with `join` on purpose
@@ -196,3 +198,10 @@ runtime-evaluated-decorators = [
 [tool.basedpyright]
 typeCheckingMode = "all"
 failOnWarnings = true
+
+[tool.uv]
+# Minimum release age (HQ supply-chain practice): nothing younger than a week is locked.
+exclude-newer = "7 days"
+# mdremotifier 1.0.0 (dev only, last release 2024) pins soupsieve<3; soupsieve below 4.0 has three DoS advisories
+# (GHSA-6655-6qjp-jx7x, GHSA-7g44-g9rc-x53w, GHSA-mmhr-3c5m-f64f). Drop this once mdremotifier allows 4.x.
+override-dependencies = ["soupsieve>=4"]
