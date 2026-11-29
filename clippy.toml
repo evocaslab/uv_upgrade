@@ -1,0 +1,8 @@
+# Tests may unwrap, expect and panic; production code may not (Cargo.toml [workspace.lints]).
+# Kept in the repo so clippy reads the same settings everywhere: without it, a clone inside another project picks up
+# that project's clippy.toml from a parent directory and CI disagrees with the local gate.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+# Product names written as words in doc comments; ".." keeps clippy's defaults (GitHub, ...).
+doc-valid-idents = ["JetBrains", ".."]
