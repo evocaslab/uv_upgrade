@@ -106,8 +106,6 @@ pub fn parse_version_constraints(version_part: &str) -> Result<Vec<VersionConstr
 
 #[cfg(test)]
 mod tests {
-    #![expect(clippy::unwrap_used, reason = "a test panics on an unexpected value")]
-
     use super::parse_dependency;
     use crate::dependency::model::{DependencyParsed, Operator, VersionConstraint};
     use crate::package_name::PackageName;

@@ -1,7 +1,8 @@
 # Rust rework: state, distribution plan, switch-over
 
-Status (2026-10-25): **ported, not yet shipped.** The Rust implementation lives in `rust/uv_upx/` next to the Python
-package and passes the same tests plus parity tests against the Python CLI. PyPI still ships the Python package
+Status (2026-11-29): **ported and on `main`, not yet shipped.** The Rust implementation lives in `rust/uv_upx/` next
+to the Python package and passes the same tests plus parity tests against the Python CLI (main's later Python fixes
+ported too: version comparison by release numbers; strings written back as tomlkit basic strings). PyPI still ships the Python package
 until the switch-over checklist below is done. The old branch `features/rust` (one commit `fa7571f`, 2026-02-28) is
 superseded by this port and can be deleted; nothing was taken from it (it predated 0.4.5, used tokio and a different
 CLI shape).
@@ -119,6 +120,9 @@ Until then: a behaviour change lands in both implementations with a parity scena
 suites.
 
 ## Open items
+
+- PyPI trusted publisher: the repository moved to `evocaslab/uv_upgrade` on 2026-11-29; the publisher entry on PyPI
+  must name owner `evocaslab` before the next tag, or the `publish` job fails (maintainer).
 
 - Windows: the fake `uv` of the tests is now the binary of the workspace crate `rust/fake_uv` (the tests build it
   with cargo and copy it on `PATH` as `uv`), but the flow and parity tests are still `#[cfg(unix)]`: before they

@@ -70,15 +70,43 @@ pub fn set_array_string(array: &mut Array, index: usize, text: &str) {
         return;
     };
     let decor = old.decor().clone();
-    let mut new = Value::from(text);
+    // Always a basic string escaped like tomlkit, so the file matches the Python tool byte for byte;
+    // `Value::from` would let toml_edit pick a literal `'…'` string for a text with `"`.
+    let mut new = format!("\"{}\"", escape_basic(text))
+        .parse::<Value>()
+        .unwrap_or_else(|_| Value::from(text));
     *new.decor_mut() = decor;
     array.replace(index, new);
 }
 
+/// Escape `text` for a TOML basic string the way tomlkit does: `"` and `\` with a backslash, `\b \t \n \f \r`
+/// compact, other control characters (and DEL) as `\u00xx`; everything else verbatim.
+fn escape_basic(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\u{8}' => out.push_str("\\b"),
+            '\t' => out.push_str("\\t"),
+            '\n' => out.push_str("\\n"),
+            '\u{c}' => out.push_str("\\f"),
+            '\r' => out.push_str("\\r"),
+            c if c < ' ' || c == '\u{7f}' => {
+                // Below 0x80: `\u00` and two lowercase hex digits.
+                out.push_str("\\u00");
+                for shift in [4, 0] {
+                    out.push(char::from_digit((u32::from(c) >> shift) & 0xf, 16).unwrap_or('0'));
+                }
+            }
+            c => out.push(c),
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
-    #![expect(clippy::unwrap_used, reason = "a test panics on an unexpected value")]
-
     use std::path::Path;
 
     use super::{
@@ -175,6 +203,24 @@ dev = ["pytest"]
         assert_eq!(
             data.to_string(),
             "deps = [\n    \"a>=1\",  # c\n        \"b>=2\" ,\n]\n"
+        );
+    }
+
+    /// tomlkit writes `"…\"3.10\""` for a marker with quotes; `toml_edit` alone would pick `'…'`.
+    #[test]
+    fn set_array_string_escapes_like_tomlkit() {
+        let source = "deps = [\"a\"]\n";
+        let mut data = toml_parse(source, Path::new("x")).unwrap();
+        let array = get_node_mut(&mut data, &["deps"]).unwrap().as_array_mut().unwrap();
+        set_array_string(array, 0, "a>=1; python_version >= \"3.10\" \\ \u{1}\t\u{7f} é");
+        assert_eq!(
+            data.to_string(),
+            "deps = [\"a>=1; python_version >= \\\"3.10\\\" \\\\ \\u0001\\t\\u007f é\"]\n"
+        );
+        let array = get_node(&data, &["deps"]).unwrap().as_array().unwrap();
+        assert_eq!(
+            array.get(0).and_then(|value| value.as_str()),
+            Some("a>=1; python_version >= \"3.10\" \\ \u{1}\t\u{7f} é")
         );
     }
 }

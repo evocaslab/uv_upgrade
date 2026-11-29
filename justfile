@@ -112,4 +112,4 @@ rel-tag:
     just q-check
     git tag -a "$tag" -m "$tag"
     git push origin "$tag"
-    echo "Pushed $tag; watch: gh run list -R Alirex/uv_upgrade --workflow release.yml"
+    echo "Pushed $tag; watch: gh run list -R evocaslab/uv_upgrade --workflow release.yml"

@@ -8,8 +8,8 @@
 #        (a relative link is broken on PyPI).
 set -euo pipefail
 
-repo_url="https://github.com/Alirex/uv_upgrade"
-raw_url="https://raw.githubusercontent.com/Alirex/uv_upgrade"
+repo_url="https://github.com/evocaslab/uv_upgrade"
+raw_url="https://raw.githubusercontent.com/evocaslab/uv_upgrade"
 
 build() {
     local tag

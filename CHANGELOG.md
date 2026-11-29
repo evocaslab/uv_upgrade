@@ -10,6 +10,10 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 - Git history rewritten on 2026-11-28 to replace a personal commit e-mail: every commit SHA changed, and the tags
   (`v0.5.0` and the `archive/` tags) keep their names but point at the rewritten commits. Released packages on PyPI
   are unchanged. A clone from before that date needs `git fetch --force --tags` and a reset of `main`.
+- The repository moved to <https://github.com/evocaslab/uv_upgrade> on 2026-11-29; GitHub redirects the old
+  `Alirex/uv_upgrade` links.
+- The Rust port (`rust/uv_upx`, same commands and results, checked by parity tests) is now on `main` beside the
+  Python package; PyPI still ships the Python version until the switch-over (`docs_extra/rust_rework.md`).
 - Dependencies upgraded (`uv lock --upgrade`); nothing in the CLI changed.
 - README: a before/after example on the first screen, badges, one H1; the behaviour notes moved to
   `docs_extra/behaviour.md`. The PyPI page links to the files of its release tag, not `main`.
@@ -38,5 +42,5 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 See the git history.
 
-[Unreleased]: https://github.com/Alirex/uv_upgrade/compare/v0.5.0...HEAD
-[0.5.0]: https://github.com/Alirex/uv_upgrade/releases/tag/v0.5.0
+[Unreleased]: https://github.com/evocaslab/uv_upgrade/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/evocaslab/uv_upgrade/releases/tag/v0.5.0

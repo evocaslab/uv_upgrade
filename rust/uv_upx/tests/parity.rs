@@ -87,6 +87,7 @@ dependencies = [
 [project.optional-dependencies]
 cli = ["rich"]
 empty = []
+marker = ['rich>=1; python_version >= "3.10"']
 
 [dependency-groups]
 dev = [

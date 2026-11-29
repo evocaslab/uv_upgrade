@@ -10,7 +10,7 @@ version = "0.5.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
-repository = "https://github.com/Alirex/uv_upgrade"
+repository = "https://github.com/evocaslab/uv_upgrade"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -44,17 +44,27 @@ fn fake_uv_binary() -> &'static Path {
     })
 }
 
+/// Put the fake `uv` at `target`. On Unix a symlink: a copy is a file open for writing while other test threads
+/// fork, and the child holding that descriptor makes `exec` of the copy fail with `ETXTBSY` ("Text file busy"); the
+/// PATH search then falls through to the real `uv` and the test flakes under load.
+#[cfg(unix)]
+fn link_fake_uv(target: &Path) {
+    std::os::unix::fs::symlink(fake_uv_binary(), target).unwrap();
+}
+
+/// Put the fake `uv` at `target` (a copy; Windows has no `ETXTBSY` race).
+#[cfg(not(unix))]
+fn link_fake_uv(target: &Path) {
+    let _ = std::fs::copy(fake_uv_binary(), target).unwrap();
+}
+
 impl FakeUv {
     /// A fake `uv` whose `uv lock --upgrade` writes `lock_after_upgrade` to `uv.lock`.
     pub fn new(lock_after_upgrade: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let bin = dir.path().join("bin");
         std::fs::create_dir(&bin).unwrap();
-        std::fs::copy(
-            fake_uv_binary(),
-            bin.join(format!("uv{}", std::env::consts::EXE_SUFFIX)),
-        )
-        .unwrap();
+        link_fake_uv(&bin.join(format!("uv{}", std::env::consts::EXE_SUFFIX)));
         std::fs::write(dir.path().join("lock_after"), lock_after_upgrade).unwrap();
         std::fs::write(dir.path().join("log"), "").unwrap();
         Self {

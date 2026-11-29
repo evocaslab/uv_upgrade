@@ -69,17 +69,47 @@ pub fn handle_version_constraint(
 ) -> bool {
     let movable = version_constraint.operator.is_put_if_different()
         || (profile == UpgradeProfile::WithPinned && version_constraint.operator.is_pinned_allowed_to_change());
-    if movable && version_constraint.version != version_new {
+    if movable && !is_same_version(&version_constraint.version, version_new) {
         version_new.clone_into(&mut version_constraint.version);
         return true;
     }
     false
 }
 
+/// Tell whether two versions are equal, ignoring trailing zeros and leading zeros of the release numbers.
+///
+/// `1.0` equals `1.0.0` and `1.01` equals `1.1` (PEP 440). A version with any other segment (pre-release,
+/// post-release, local, epoch) is compared as text, which may report a change that is none, never the reverse.
+#[must_use]
+pub fn is_same_version(current: &str, new: &str) -> bool {
+    if current == new {
+        return true;
+    }
+    match (release_key(current), release_key(new)) {
+        (Some(current), Some(new)) => current == new,
+        _ => false,
+    }
+}
+
+/// The release numbers of a release-only version (`\d+(\.\d+)*`), without leading zeros and without trailing zero
+/// parts; `None` for any other version. Numbers stay text, so any size compares like Python's `int`.
+fn release_key(version: &str) -> Option<Vec<&str>> {
+    let mut parts = Vec::new();
+    for part in version.split('.') {
+        if part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        let trimmed = part.trim_start_matches('0');
+        parts.push(if trimmed.is_empty() { "0" } else { trimmed });
+    }
+    while parts.len() > 1 && parts.last() == Some(&"0") {
+        let _ = parts.pop();
+    }
+    Some(parts)
+}
+
 #[cfg(test)]
 mod tests {
-    #![expect(clippy::unwrap_used, reason = "a test panics on an unexpected value")]
-
     use super::{DependencyUpdateOptions, handle_version_constraint, update_dependency};
     use crate::UpgradeProfile;
     use crate::dependency::model::{Operator, VersionConstraint};
@@ -169,5 +199,43 @@ mod tests {
             let _ = handle_version_constraint(&mut constraint, "33.1", UpgradeProfile::Default);
             assert_eq!(constraint.to_string(), expected);
         }
+    }
+
+    /// Same cases as Python's `test_handle_version_constraint_equal_versions_keep_the_text`.
+    #[test]
+    fn handle_version_constraint_equal_versions_keep_the_text() {
+        let cases = [
+            ("1.0", "1.0.0", ">=1.0", false),
+            ("1.0.0", "1.0", ">=1.0.0", false),
+            ("1.01", "1.1", ">=1.01", false),
+            ("1.0", "1.0.1", ">=1.0.1", true),
+            ("1.0", "1.0.0rc1", ">=1.0.0rc1", true),
+            ("1.2.3", "1.2.3+cpu", ">=1.2.3+cpu", true),
+        ];
+        for (current, version_new, expected, expected_changed) in cases {
+            let mut constraint = VersionConstraint {
+                operator: Operator::GreaterOrEqual,
+                version: current.to_owned(),
+            };
+            let changed = handle_version_constraint(&mut constraint, version_new, UpgradeProfile::Default);
+            assert_eq!(
+                (constraint.to_string(), changed),
+                (expected.to_owned(), expected_changed),
+                "{current} -> {version_new}"
+            );
+        }
+    }
+
+    #[test]
+    fn is_same_version_edges() {
+        assert!(super::is_same_version("0", "0.0"));
+        assert!(super::is_same_version("00010.0", "10"));
+        assert!(super::is_same_version(
+            "123456789012345678901234567890",
+            "123456789012345678901234567890.0"
+        ));
+        assert!(!super::is_same_version("1.", "1"));
+        assert!(!super::is_same_version("1.0", "1.1"));
+        assert!(!super::is_same_version("10", "1"));
     }
 }

@@ -1,12 +1,6 @@
 //! The CLI and the upgrade flow through the binaries, with a fake `uv`: the counterparts of the Python tests
 //! `test_run_updater.py`, `test_updater.py` and `test_version.py`.
 
-#![expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "a test panics on an unexpected value"
-)]
-
 mod common;
 
 use common::{

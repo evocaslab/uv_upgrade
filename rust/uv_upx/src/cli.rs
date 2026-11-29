@@ -257,7 +257,6 @@ fn handle_completion(flags: &CompletionFlags, command: &mut clap::Command) -> Op
 }
 
 /// Run `uv-upx` with the given arguments (the first one is the program name).
-#[must_use]
 pub fn main_full(args: impl IntoIterator<Item = OsString>) -> ExitCode {
     let cli = match parse::<FullCli>(args) {
         Ok(cli) => cli,
@@ -289,7 +288,6 @@ pub fn main_full(args: impl IntoIterator<Item = OsString>) -> ExitCode {
 }
 
 /// Run `uv-upgrade` with the given arguments (the first one is the program name).
-#[must_use]
 pub fn main_short(args: impl IntoIterator<Item = OsString>) -> ExitCode {
     let cli = match parse::<ShortCli>(args) {
         Ok(cli) => cli,

@@ -137,11 +137,11 @@ release from the changelog section. There are no local PyPI credentials: do not 
 2. `uv version --bump minor` (or `patch`), `just dev-sync`; rename `Unreleased` to `[X.Y.Z] - date` in
    `CHANGELOG.md`, add a fresh `Unreleased` and the compare links; `just q-check`; commit and push to `main`.
 3. Wait for green CI on `main`, then `just rel-tag`.
-4. Watch `gh run list -R Alirex/uv_upgrade --workflow release.yml`; check <https://pypi.org/project/uv-upx>.
+4. Watch `gh run list -R evocaslab/uv_upgrade --workflow release.yml`; check <https://pypi.org/project/uv-upx>.
 
-One-time setup (PyPI, by the maintainer): trusted publisher for project `uv-upx`: owner `Alirex`, repository
+One-time setup (PyPI, by the maintainer): trusted publisher for project `uv-upx`: owner `evocaslab`, repository
 `uv_upgrade`, workflow `release.yml`, environment `release`. Until it exists the `publish` job fails; after adding it,
-`gh run rerun <run-id> -R Alirex/uv_upgrade --failed`.
+`gh run rerun <run-id> -R evocaslab/uv_upgrade --failed`.
 
 `README.remotified.md` (the PyPI readme, `readme` in `pyproject.toml`) is generated from `README.md` by the
 `mdremotifier` prek hook, which `just q-check` and CI run with `--all-files`; commit it with README changes.

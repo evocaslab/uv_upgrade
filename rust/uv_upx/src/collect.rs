@@ -282,8 +282,6 @@ pub fn collect_top_level_dependencies(
 
 #[cfg(test)]
 mod tests {
-    #![expect(clippy::unwrap_used, reason = "a test panics on an unexpected value")]
-
     use std::collections::BTreeMap;
 
     use super::{CollectOptions, collect_top_level_dependencies};

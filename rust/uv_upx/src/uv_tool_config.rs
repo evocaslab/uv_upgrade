@@ -100,8 +100,6 @@ pub fn get_workspace_source_names(doc: &DocumentMut, file: &Path) -> Result<BTre
 
 #[cfg(test)]
 mod tests {
-    #![expect(clippy::unwrap_used, reason = "a test panics on an unexpected value")]
-
     use std::collections::BTreeSet;
     use std::path::Path;
 

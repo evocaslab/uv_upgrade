@@ -96,8 +96,6 @@ pub fn get_dependencies_from_project(workdir: &Path) -> Result<DependenciesRegis
 
 #[cfg(test)]
 mod tests {
-    #![expect(clippy::unwrap_used, reason = "a test panics on an unexpected value")]
-
     use std::path::Path;
 
     use super::{DependenciesRegistry, parse_from_uv_lock_file};

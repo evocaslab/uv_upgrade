@@ -14,9 +14,9 @@ requires-python = ">=3.9"
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/Alirex/uv_upgrade"
-Repository = "https://github.com/Alirex/uv_upgrade"
-Issues = "https://github.com/Alirex/uv_upgrade/issues"
+Homepage = "https://github.com/evocaslab/uv_upgrade"
+Repository = "https://github.com/evocaslab/uv_upgrade"
+Issues = "https://github.com/evocaslab/uv_upgrade/issues"
 
 [build-system]
 requires = ["maturin>=1.9,<2.0"]
