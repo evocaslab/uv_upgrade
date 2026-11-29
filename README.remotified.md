@@ -1,9 +1,9 @@
 # uv-upx
 
-[![CI](https://github.com/Alirex/uv_upgrade/actions/workflows/ci.yml/badge.svg)](https://github.com/Alirex/uv_upgrade/actions/workflows/ci.yml)
+[![CI](https://github.com/evocaslab/uv_upgrade/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/uv_upgrade/actions/workflows/ci.yml)
 [![PyPI version](https://img.shields.io/pypi/v/uv-upx)](https://pypi.org/project/uv-upx/)
 [![Python versions](https://img.shields.io/pypi/pyversions/uv-upx)](https://pypi.org/project/uv-upx/)
-[![License](https://img.shields.io/pypi/l/uv-upx)](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/LICENSE.txt)
+[![License](https://img.shields.io/pypi/l/uv-upx)](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/LICENSE.txt)
 
 Upgrade the dependency constraints in the `pyproject.toml` files of a uv project or workspace to the versions `uv`
 locks.
@@ -59,7 +59,7 @@ Note: `uvx uv-upgrade` (without `--from uv-upx`) runs a different package, [uv-u
 
 Check that it is installed: `uv tool list --show-python`. Remove it with all data: `uv tool uninstall uv-upx`.
 
-Dev installation: [see here](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/docs_extra/dev.md#install-app-system-wide-in-development-mode).
+Dev installation: [see here](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/docs_extra/dev.md#install-app-system-wide-in-development-mode).
 
 ## Usage
 
@@ -84,7 +84,7 @@ The common cases:
 - `--profile with_pinned` also upgrades `==` pins; `--interactive` asks to accept or reject each change.
 
 Comments and formatting in `pyproject.toml` are kept, and a failed run rolls back `pyproject.toml` and `uv.lock`. Every
-rule, with examples: [behaviour](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/docs_extra/behaviour.md).
+rule, with examples: [behaviour](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/docs_extra/behaviour.md).
 
 ## Get help
 
@@ -93,9 +93,9 @@ You can run commands with the `--help` flag with more details.
 Exported versions:
 
 - for `uv-upgrade`:
-  - [cli_help_simple.md](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/docs_extra/cli_help_simple.md)
+  - [cli_help_simple.md](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/docs_extra/cli_help_simple.md)
 - for `uv-upx`:
-  - [cli_help_advanced.md](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/docs_extra/cli_help_advanced.md)
+  - [cli_help_advanced.md](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/docs_extra/cli_help_advanced.md)
 
 ## Install CLI completion (Optional)
 
@@ -117,23 +117,23 @@ Note: relatively safe to run multiple times. It just adds extra newlines to your
 
 ## Use with AI agents
 
-The repo ships one agent skill, [skills/uv-upx/SKILL.md](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/skills/uv-upx/SKILL.md): which command to run for which goal
+The repo ships one agent skill, [skills/uv-upx/SKILL.md](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/skills/uv-upx/SKILL.md): which command to run for which goal
 and how to check the result. It runs no scripts and fetches nothing. Copy the `skills/uv-upx` folder into your agent's
 skills directory (for Claude Code, `.claude/skills/`) to use it. There is no JSON output yet: an agent reads the exit
-code and `git diff`. The rules for agents that change this repo are in [AGENTS.md](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/AGENTS.md); the design is in
-[ARCHITECTURE.md](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/ARCHITECTURE.md).
+code and `git diff`. The rules for agents that change this repo are in [AGENTS.md](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/AGENTS.md); the design is in
+[ARCHITECTURE.md](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/ARCHITECTURE.md).
 
 ## License
 
-MIT, see [LICENSE.txt](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/LICENSE.txt). The brand artwork in `brand/` is CC-BY-4.0 ([brand book](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/docs/brand.md)).
+MIT, see [LICENSE.txt](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/LICENSE.txt). The brand artwork in `brand/` is CC-BY-4.0 ([brand book](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/docs/brand.md)).
 
 ## Dev
 
-[Dev](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/docs_extra/dev.md): setup, the gate (`just q-check`) and the release.
+[Dev](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/docs_extra/dev.md): setup, the gate (`just q-check`) and the release.
 
 ## Other similar tools comparison
 
-[Other similar tools comparison](https://github.com/Alirex/uv_upgrade/blob/v0.5.0/docs_extra/other_similar_tools_comparison.md)
+[Other similar tools comparison](https://github.com/evocaslab/uv_upgrade/blob/v0.5.0/docs_extra/other_similar_tools_comparison.md)
 
 ## Needs
 

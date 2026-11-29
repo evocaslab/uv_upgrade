@@ -1,6 +1,6 @@
 # uv-upx
 
-[![CI](https://github.com/Alirex/uv_upgrade/actions/workflows/ci.yml/badge.svg)](https://github.com/Alirex/uv_upgrade/actions/workflows/ci.yml)
+[![CI](https://github.com/evocaslab/uv_upgrade/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/uv_upgrade/actions/workflows/ci.yml)
 [![PyPI version](https://img.shields.io/pypi/v/uv-upx)](https://pypi.org/project/uv-upx/)
 [![Python versions](https://img.shields.io/pypi/pyversions/uv-upx)](https://pypi.org/project/uv-upx/)
 [![License](https://img.shields.io/pypi/l/uv-upx)](LICENSE.txt)

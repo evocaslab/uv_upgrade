@@ -1,4 +1,4 @@
-# uv-upx recipes. Run `just` for the list. Prefixes: q- quality, dev- setup, rel- release.
+# uv-upx recipes. Run `just` for the list. Prefixes: q- quality, dev- setup, rel- release. Rust needs cargo (rustup).
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
@@ -6,13 +6,14 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 default:
     @just --list
 
-# Full gate: prek hooks, pytest, basedpyright, mypy (each once). Run again if fixers changed files.
+# Full gate: prek hooks (incl. cargo fmt and clippy), pytest, basedpyright, mypy, cargo test. Run again if fixers changed files.
 [group('quality')]
 q-check:
     SKIP=pre-commit-update prek run --all-files
     uv run pytest
     uv run basedpyright
     uv run mypy src
+    cargo test
 
 # Fast loop: prek hooks only (formatters, ruff, generated docs).
 [group('quality')]
@@ -29,10 +30,15 @@ q-lint:
 q-secrets:
     prek run gitleaks-history --hook-stage manual --all-files
 
-# Run the tests.
+# Run the Python tests.
 [group('quality')]
 q-test *args:
     uv run pytest {{ args }}
+
+# Run the Rust tests (rust/uv_upx); the parity tests need the venv (`just dev-sync`), else they are skipped.
+[group('quality')]
+q-test-rust *args:
+    cargo test {{ args }}
 
 # Create or update the venv with all workspace packages.
 [group('dev')]
@@ -50,6 +56,11 @@ rel-build:
     mkdir -p dist
     find dist -type f -not -name '.gitignore' -delete
     uv build
+
+# Build the wheel of the Rust binaries into target/wheels (maturin, not published; see docs_extra/rust_rework.md).
+[group('release')]
+rel-wheel-rust:
+    cd rust/uv_upx && uvx maturin build --release --out ../../target/wheels
 
 # Fail unless tag = pyproject version, the changelog has its section and the PyPI readme passes its checks.
 [group('release')]
@@ -101,4 +112,4 @@ rel-tag:
     just q-check
     git tag -a "$tag" -m "$tag"
     git push origin "$tag"
-    echo "Pushed $tag; watch: gh run list -R Alirex/uv_upgrade --workflow release.yml"
+    echo "Pushed $tag; watch: gh run list -R evocaslab/uv_upgrade --workflow release.yml"

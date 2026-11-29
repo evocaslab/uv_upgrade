@@ -1,7 +1,9 @@
 # uv-upx: instructions for AI agents
 
-`uv-upx` (PyPI; commands `uv-upx` and `uv-upgrade`) is a Typer CLI that upgrades dependency constraints in the
-`pyproject.toml` of uv projects and workspaces. Python 3.14, uv, pydantic, tomlkit.
+`uv-upx` (PyPI; commands `uv-upx` and `uv-upgrade`) upgrades dependency constraints in the `pyproject.toml` of uv
+projects and workspaces. Two implementations live side by side until the switch-over: the Typer CLI in `src/uv_upx/`
+(Python 3.14, pydantic, tomlkit; what PyPI ships) and its port in `rust/uv_upx/` (clap, toml_edit; the same
+commands, flags, log lines and file edits).
 
 - The README is the front door: it starts with how to run the repo and is updated in the same commit as any change to a command, recipe, config key, check or layout; run its Quick start once before landing ([HQ docs-match-code](https://github.com/evocaslab/hq/blob/main/practices/docs-match-code.md#the-readme-is-the-front-door)).
 
@@ -11,18 +13,21 @@
   (`src/uv_upx/**/tests/`).
 - `docs_extra/`: dev notes (`dev.md`: setup, release) and generated CLI help (`cli_help_*.md`).
 - `README.md` is the source; `README.remotified.md` (the PyPI readme) is generated from it.
-- The `features/rust` branch holds a started Rust rewrite; do not merge it or copy from it unasked. The plan for
-  resuming it is in `docs_extra/rust_rework.md`.
+- `rust/uv_upx/`: the Rust crate (root `Cargo.toml` is the workspace). Unit tests sit in the modules, the CLI and
+  parity tests in `rust/uv_upx/tests/` (`parity.rs` runs both CLIs on the same fixtures and needs the venv).
+  `rust/uv_upx/pyproject.toml` is the maturin wheel of the binaries, not a uv workspace member. State, distribution
+  plan and switch-over checklist: `docs_extra/rust_rework.md`. The old `features/rust` branch is superseded.
 - The repo is small and personal: commit to `main` directly, no PRs. Read-only questions need no branch.
 
 ## Commands
 
 [just](https://just.systems) is the entry point (`just` lists recipes); the poe tasks in `pyproject.toml` still work.
 
-- `just q-check`: the full gate (`prek run --all-files` with `SKIP=pre-commit-update`, then pytest, basedpyright, mypy,
-  each once). It must pass before committing.
+- `just q-check`: the full gate (`prek run --all-files` with `SKIP=pre-commit-update`, incl. `cargo fmt` and
+  `cargo clippy -D warnings`, then pytest, basedpyright, mypy, `cargo test`, each once). It must pass before committing.
 - `just q-fast`: prek hooks only (cheap fixers and linters; basedpyright is a pre-push hook), for the edit loop.
-  `just q-test`: pytest. `just q-lint`: `ruff check --fix --unsafe-fixes` by hand; review `git diff` after.
+  `just q-test`: pytest. `just q-test-rust`: cargo test. `just q-lint`: `ruff check --fix --unsafe-fixes` by hand;
+  review `git diff` after.
 - Hooks: shellcheck (`shellcheck-py`, `.shellcheckrc` `enable=all`), markdownlint (`.markdownlint.yaml`), format-justfile.
   `just dev-hooks` installs the commit and push hooks.
 - `just q-secrets`: gitleaks over the whole history (the commit hook scans staged changes); a real hit is rotated,
@@ -37,7 +42,10 @@
 - Fully typed; basedpyright `all`, mypy `strict` + the pydantic plugin, ruff `ALL`. Fix the warning, do not silence it: fix the code,
   make the types stricter (validate at the boundary into a pydantic model), restructure, and only then suppress one
   line with the rule code and a reason. Turning a rule off in the config needs a reason comment.
-- Every behaviour change comes with a test in the nearest `tests/` folder.
+- Rust: `clippy::pedantic` warns and warnings fail (`-D warnings`), `unsafe_code` is forbidden, `unwrap`/`expect`
+  outside tests and every `#[expect]` need a reason. Same spirit: fix the code before suppressing.
+- Every behaviour change comes with a test in the nearest `tests/` folder. While both implementations exist, a
+  behaviour change lands in both, with the parity test covering it.
 - When the CLI changes (options, help text), run the gate: the prek hooks regenerate `docs_extra/cli_help_*.md` and
   `README.remotified.md`; commit them. Update `README.md` by hand when usage changes.
 - Do not edit generated files by hand.
