@@ -140,11 +140,14 @@ fn outcome(program: &Path, args: &[&str], fixture: &Fixture, fake: &FakeUv) -> O
         .arg(dir.path())
         .current_dir(dir.path());
     let output = run(fake.apply(&mut command));
-    let root = dir.path().canonicalize().unwrap();
-    let root_uri = uv_upx::path_uri::path_as_uri(&root);
+    // Both the canonical and the raw form of the temp root: on macOS the temp dir `/var/folders/…` is a symlink to
+    // `/private/var/folders/…`, and the CLIs print the form they were given.
+    let roots = [dir.path().canonicalize().unwrap(), dir.path().to_path_buf()];
     let normalize = |text: &str| {
-        text.replace(&root_uri, "<ROOT>")
-            .replace(&*root.to_string_lossy(), "<ROOT>")
+        roots.iter().fold(text.to_owned(), |text, root| {
+            text.replace(&uv_upx::path_uri::path_as_uri(root), "<ROOT>")
+                .replace(&*root.to_string_lossy(), "<ROOT>")
+        })
     };
     let files = fixture
         .iter()
