@@ -1,0 +1,6 @@
+id: t4
+kind: component
+name: "T4 nightly (absent)"
+tags: [tier, absent]
+lane: Nightly
+description: "No scheduled workflow. Only weekly Dependabot bumps (actions, uv, pre-commit); just q-secrets is run by hand."

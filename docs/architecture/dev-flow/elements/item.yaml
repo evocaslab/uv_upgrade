@@ -1,0 +1,6 @@
+id: item
+kind: component
+name: "Change"
+tags: [initial]
+lane: Plan
+description: "A request or fix. The repo has no docs/backlog; it commits to main directly."

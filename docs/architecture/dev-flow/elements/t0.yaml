@@ -1,0 +1,6 @@
+id: t0
+kind: component
+name: "T0 commit"
+tags: [tier]
+lane: Commit
+description: "prek pre-commit hooks (just dev-hooks installs them): uv-lock, file checks, shellcheck, markdownlint, prettier, zizmor, gitleaks, ruff, generated docs, needs.yaml, cargo fmt and clippy. Blocks the commit."
