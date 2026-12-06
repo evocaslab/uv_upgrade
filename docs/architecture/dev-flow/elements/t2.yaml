@@ -1,0 +1,6 @@
+id: t2
+kind: component
+name: "T2 gate before main"
+tags: [tier]
+lane: Land
+description: "just q-check, run by hand before committing to main: prek on all files, pytest, basedpyright, mypy, cargo test. No landing recipe."

@@ -1,0 +1,9 @@
+# uv-upx's path from commit to a PyPI release as an Atlas model (HQ practices/dev-flow.md). Hand-written until a
+# generator exists. An element tagged `absent` is a tier the repo does not have.
+format: atlas/0
+workspace: dev-flow
+title: "uv-upx dev flow: tiers and release gate"
+sources:
+  - { repo: evocaslab/uv_upgrade, path: ., model: docs/architecture/dev-flow/ }
+imports: []
+exports: []
