@@ -1,0 +1,4 @@
+id: t3--then--rel
+from: t3
+to: rel
+label: "green CI, then tag"

@@ -65,6 +65,8 @@ repos:
     rev: v0.10.0
     hooks:
       - id: pre-commit-update
+        # Manual stage: a commit must not move hook revisions.
+        stages: [manual]
 
   - repo: https://github.com/JoC0de/pre-commit-prettier
     rev: v3.10.1
