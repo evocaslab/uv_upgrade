@@ -59,7 +59,7 @@ prek --version
 | `just rel-build`       | clean `dist` (except `.gitignore`) and `uv build`                                                |
 | `just rel-check [tag]` | fails unless the tag (default `v<version>`) equals the version and the changelog has its section |
 | `just rel-notes <ver>` | prints that version's changelog section (the GitHub release notes)                               |
-| `just rel-tag`         | checks, runs the gate, tags `v<version>` on `main` and pushes the tag                            |
+| `just release`         | checks, runs the gate, tags `v<version>` on `main` and pushes the tag (alias `rel-tag`)          |
 
 ## Create venv
 
@@ -148,7 +148,7 @@ release from the changelog section. There are no local PyPI credentials: do not 
 1. Update dependencies (see above), land the user-visible changes with their `CHANGELOG.md` lines under `Unreleased`.
 2. `uv version --bump minor` (or `patch`), `just dev-sync`; rename `Unreleased` to `[X.Y.Z] - date` in
    `CHANGELOG.md`, add a fresh `Unreleased` and the compare links; `just q-check`; commit and push to `main`.
-3. Wait for green CI on `main`, then `just rel-tag`.
+3. Wait for green CI on `main` (and the last `nightly` run), then `just release`.
 4. Watch `gh run list -R evocaslab/uv_upgrade --workflow release.yml`; check <https://pypi.org/project/uv-upx>.
 
 One-time setup (PyPI, by the maintainer): trusted publisher for project `uv-upx`: owner `evocaslab`, repository

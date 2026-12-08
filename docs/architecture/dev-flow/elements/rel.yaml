@@ -3,4 +3,4 @@ kind: component
 name: "Release"
 tags: [tier, final]
 lane: Release
-description: "just rel-tag: on a clean main equal to origin, rel-check (tag = version, changelog section, PyPI readme, twine check) and q-check, then an annotated vX.Y.Z tag is pushed. release.yml tests, builds, publishes to PyPI (trusted publishing) and creates the GitHub release."
+description: "just release: on a clean main equal to origin, rel-check (tag = version, changelog section, PyPI readme, twine check) and q-check, then an annotated vX.Y.Z tag is pushed. release.yml tests, builds, publishes to PyPI (trusted publishing) and creates the GitHub release."

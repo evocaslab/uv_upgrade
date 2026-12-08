@@ -1,0 +1,40 @@
+# T4, once a day on `main`: the full gate (`just q-check`: hooks, pytest, both type checkers, cargo test) and the
+# whole-history secret scan. A red run blocks the next release tag, never a landing.
+# GitHub-hosted runner only (public repo); actions are pinned by full commit SHA; the token can only read.
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: rustfmt, clippy
+      - run: uv sync --all-packages --locked
+      - run: uv tool install rust-just
+      - run: uv tool install prek
+      - run: just q-check
+      - run: just q-secrets
+      # The hooks rewrite files; a change here means main is not what the gate would commit.
+      - run: git diff --exit-code
