@@ -94,9 +94,11 @@ rel-check tag="":
 rel-notes version:
     @awk -v v="{{ version }}" '/^## / { on = index($0, "## [" v "]") == 1; next } on' CHANGELOG.md
 
-# Tag the current main commit `v<version>` and push the tag: the release workflow publishes it.
+alias rel-tag := release
+
+# Run the checks and the gate, tag the current main commit `v<version>` and push the tag: the release workflow publishes it.
 [group('release')]
-rel-tag:
+release:
     #!/usr/bin/env bash
     set -euo pipefail
     [[ "$(git branch --show-current)" == main ]] || { echo "Not on main" >&2; exit 1; }

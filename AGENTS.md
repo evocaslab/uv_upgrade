@@ -34,7 +34,7 @@ commands, flags, log lines and file edits).
 - `just q-secrets`: gitleaks over the whole history (the commit hook scans staged changes); a real hit is rotated,
   never allowlisted.
 - `just dev-sync`: `uv sync --all-packages`. `just rel-build`: clean `dist/` and build.
-  `just rel-check`, `just rel-notes`, `just rel-tag`: release.
+  `just rel-check`, `just rel-notes`, `just release` (alias `rel-tag`): release.
 - Prek fixers rewrite files; run the gate again until it passes.
 - Never commit the version bump of the `pre-commit-update` hook unasked.
 
@@ -68,8 +68,8 @@ commands, flags, log lines and file edits).
   `docs/architecture/dev-flow/`, updated with any change to hooks, workflows or release recipes.
 - T0 commit: the prek commit hooks, through `hq repos-commit` where the HQ CLI is installed (limit 15 s, stopped at
   30 s; a plain `git commit` has no limit); run `hq repos-prepare <worktree>` before the first commit. T1 push: the pre-push hooks, advisory. T2 landing: a pull request with the
-  required check `gate`. T3 after merge: `ci.yml` on `main`. T4 nightly: none. A red T3 or T4 blocks a deploy and a
-  release tag, never a landing.
+  required check `gate`. T3 after merge: `ci.yml` on `main`. T4 nightly: `nightly.yml`
+  (`just q-check` and `just q-secrets` on `main`). A red T3 or T4 blocks a deploy and a release tag, never a landing.
 - A refusal at commit or landing is fixed at its cause on the branch, then run again. Never `--no-verify` or `SKIP=`,
   never a hand-written push to main; a weakened gate needs a `Gate-change:` line.
 - WIP is committed and pushed to the work branch too. An unlanded or WIP branch merges `origin/main` first, then
@@ -88,7 +88,7 @@ PyPI by trusted publishing and creates the GitHub release; there are no local cr
   breaking = minor, fix = patch; tooling-only changes are no release). Update `CHANGELOG.md` with every
   user-visible change.
 - Bump with `uv version --bump …` and `just dev-sync`, turn `Unreleased` into the new section, land it, wait for green
-  CI on `main`, then `just rel-tag` (`just rel-check` fails when the tag differs from the version or the changelog
+  CI on `main`, then `just release` (`just rel-check` fails when the tag differs from the version or the changelog
   has no section).
 - Actions are pinned by full SHA with a `# vX.Y.Z` comment; zizmor and Dependabot (7-day cooldown) keep them honest.
 - `uv` has `exclude-newer = "7 days"`: a dependency floor must not be younger than a week.
