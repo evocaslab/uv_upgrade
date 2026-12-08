@@ -87,6 +87,18 @@ Make this each time after cloning the repository.
 
 Don't need to do it after changing the hooks, commit or pull.
 
+## New worktree and commit limit
+
+With the [HQ](https://github.com/evocaslab/hq) CLI installed, prepare a new worktree once, then commit through it:
+
+```shell
+hq repos-prepare "$(git rev-parse --show-toplevel)"
+```
+
+`prepare` fetches the hook environments and runs the commands of `dev-flow.toml` (a `cargo check`), so the first commit
+does not compile from nothing. `hq repos-commit` reports a commit over 15 s and stops it at 30 s. Without that CLI,
+plain `git commit` runs the same hooks with no time limit. The CI jobs are limited by `timeout-minutes`.
+
 ## Run pre-commit hooks
 
 If needed, run them manually.

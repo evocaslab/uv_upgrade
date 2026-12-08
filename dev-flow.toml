@@ -1,0 +1,6 @@
+# This repo's development flow (HQ practices/dev-flow.md, "dev-flow.toml"). The tiers are in AGENTS.md.
+
+kind = "library" # a uv tool on PyPI, released by tag
+
+# `hq repos-prepare` also checks the Rust workspace, so the first commit in a new worktree starts with a built `target/`.
+prepare = ["cargo check --all-targets --locked"]

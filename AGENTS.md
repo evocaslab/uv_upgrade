@@ -66,7 +66,8 @@ commands, flags, log lines and file edits).
 - Development flow: this repo follows [HQ dev-flow](https://github.com/evocaslab/hq/blob/main/practices/dev-flow.md)
   (kind: library, a uv tool on PyPI; release by tag `vX.Y.Z`); its path, with the tiers it lacks, is the Atlas model
   `docs/architecture/dev-flow/`, updated with any change to hooks, workflows or release recipes.
-- T0 commit: the prek commit hooks. T1 push: the pre-push hooks, advisory. T2 landing: a pull request with the
+- T0 commit: the prek commit hooks, through `hq repos-commit` where the HQ CLI is installed (limit 15 s, stopped at
+  30 s; a plain `git commit` has no limit); run `hq repos-prepare <worktree>` before the first commit. T1 push: the pre-push hooks, advisory. T2 landing: a pull request with the
   required check `gate`. T3 after merge: `ci.yml` on `main`. T4 nightly: none. A red T3 or T4 blocks a deploy and a
   release tag, never a landing.
 - A refusal at commit or landing is fixed at its cause on the branch, then run again. Never `--no-verify` or `SKIP=`,
