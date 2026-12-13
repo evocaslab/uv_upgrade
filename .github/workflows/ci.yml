@@ -26,6 +26,15 @@ jobs:
           enable-cache: true
       - run: uv sync --all-packages --locked
       - run: uv tool install rust-just # the justfile formatter hook needs it
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/prek # the prek store: hook repositories, environments and toolchains
+          key: prek-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Prepare
+        # Fetch what the checks need before they run, so Hooks installs nothing.
+        run: uvx prek prepare-hooks
+        env:
+          SKIP: pre-commit-update,cargo-fmt,cargo-clippy
       - name: Hooks
         # pre-commit-update bumps hook revisions: not a CI check. The cargo hooks run in the rust job.
         run: uvx prek run --all-files --show-diff-on-failure
