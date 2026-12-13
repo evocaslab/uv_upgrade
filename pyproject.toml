@@ -134,7 +134,7 @@ extend-select = [
     "ALL",
 ]
 extend-ignore = [
-    # COM812: conflicts with `ruff format` (it would rewrite the byte-identical vendored scripts/needs.py).
+    # COM812: conflicts with `ruff format`.
     "COM812",
     # D1: Missing docstring. Names and types describe most of the code; 160+ places would need filler text.
     "D1",
