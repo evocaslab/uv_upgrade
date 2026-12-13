@@ -3,4 +3,4 @@ kind: component
 name: "main"
 tags: [tier]
 lane: Land
-description: "Committed to directly, no PRs for own work; Dependabot opens PRs."
+description: "Takes a change only by a pull request with the required check gate (a ruleset on main); Dependabot opens PRs too."
