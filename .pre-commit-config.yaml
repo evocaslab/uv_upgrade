@@ -69,7 +69,7 @@ repos:
         stages: [manual]
 
   - repo: https://github.com/JoC0de/pre-commit-prettier
-    rev: v3.10.1
+    rev: v3.10.2
     hooks:
       - id: prettier
         files: \.(json|ya?ml|md)$
