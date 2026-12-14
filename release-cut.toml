@@ -1,0 +1,3 @@
+# Read by HQ's `repos-release` (practices/releases-and-versions.md).
+# The PyPI readme pins its links to the tag of the version in pyproject.toml, so it is rebuilt after a bump.
+after-bump = ["scripts/readme-remotified.sh build"]
