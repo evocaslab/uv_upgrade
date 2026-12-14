@@ -1,0 +1,8 @@
+# The version a tag names: `just release` (uv version) and release.yml read it from pyproject.toml.
+format: versions/0
+parts:
+  - id: release
+    kind: package
+    scheme: semver
+    source: { file: pyproject.toml, key: project.version }
+    paths: [pyproject.toml, CHANGELOG.md]
