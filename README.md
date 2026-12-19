@@ -28,6 +28,14 @@ dependencies = [
 ]
 ```
 
+## In plain words
+
+Think of a software project like a recipe book that lists the minimum version of each ingredient it needs, while a
+separate shopping receipt records the exact, newer versions that were actually tested and bought. Over time, the recipe
+book's listed minimums fall behind what the project already uses in practice. `uv-upx` automatically updates those
+listed dependency versions across a Python project's configuration files to match the newer versions already tested and
+locked. This saves developers from making tedious, error-prone manual edits across multiple files.
+
 ## Install
 
 Needs [uv](https://docs.astral.sh/uv/getting-started/installation/). Run it from any directory except the project
