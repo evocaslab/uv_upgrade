@@ -17,6 +17,8 @@ const PROJECT_HELP: &str = "Path to project root directory. Use current working 
 const PRESERVE_NAMES_HELP: &str = "Preserve original package names in pyproject.toml";
 const NO_SYNC_HELP: &str = "Do not run uv-sync. In case of the complex build process. But, recommended to run with \
                             sync, for better chances for revealing problems.";
+const JSON_HELP: &str = "Print one JSON result (with a schema_version) on stdout; logs and uv output go to stderr. \
+                         Not with --interactive.";
 const KEEP_UNCONSTRAINED_HELP: &str = "Leave dependencies written without a version constraint (like `bla`) as they \
                                        are. By default they get a lower bound at the locked version.";
 
@@ -77,6 +79,9 @@ pub struct RunArgs {
     #[arg(long, help = KEEP_UNCONSTRAINED_HELP)]
     keep_unconstrained: bool,
 
+    #[arg(long, help = JSON_HELP, conflicts_with = "interactive")]
+    json: bool,
+
     #[arg(long, help = "Show version and exit.")]
     version: bool,
 }
@@ -96,6 +101,7 @@ impl RunArgs {
                 preserve_original_package_names: self.preserve_original_package_names,
                 no_sync: self.no_sync,
                 interactive: self.interactive,
+                json_output: self.json,
                 keep_unconstrained: self.keep_unconstrained,
                 profile: self.profile.unwrap_or_default(),
             },

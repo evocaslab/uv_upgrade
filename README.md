@@ -105,6 +105,44 @@ The common cases:
 Comments and formatting in `pyproject.toml` are kept, and a failed run rolls back `pyproject.toml` and `uv.lock`. Every
 rule, with examples: [behaviour](docs_extra/behaviour.md).
 
+## JSON result
+
+For scripts and agents, `uv-upgrade --json` (or `uv-upx upgrade run --json`) prints one JSON object on stdout; the logs
+and the output of `uv` go to stderr. It does not work with `--interactive`.
+
+```json
+{
+  "schema_version": 1,
+  "status": "updated",
+  "changes": [
+    {
+      "file": "pyproject.toml",
+      "package": "httpx",
+      "old": ">=0.24.0",
+      "new": ">=0.28.1"
+    }
+  ],
+  "uv_steps": [
+    { "command": "uv lock --upgrade", "ok": true },
+    {
+      "command": "uv sync --all-groups --all-extras --all-packages",
+      "ok": true
+    }
+  ],
+  "rolled_back": false,
+  "error": null
+}
+```
+
+- `status`: `updated`, `unchanged`, `dry_run` or `failed`.
+- `changes`: what the run wrote. `file` is relative to the project root; `old` and `new` are the version constraints
+  (`old` is empty when there was none). With `rolled_back: true`, none of it is left on disk.
+- `uv_steps`: the `uv` commands in order. `rolled_back`: the files were restored.
+- `error`: the first failure, else `null`.
+
+A failed update or rollback still exits with code 0, as without `--json`: read `status`. An error before the update
+starts (no `uv.lock`, invalid TOML) exits non-zero and prints no JSON.
+
 ## Get help
 
 You can run commands with the `--help` flag with more details.
@@ -147,8 +185,8 @@ Note: relatively safe to run multiple times. It just adds extra newlines to your
 
 The repo ships one agent skill, [skills/uv-upx/SKILL.md](skills/uv-upx/SKILL.md): which command to run for which goal
 and how to check the result. It runs no scripts and fetches nothing. Copy the `skills/uv-upx` folder into your agent's
-skills directory (for Claude Code, `.claude/skills/`) to use it. There is no JSON output yet: an agent reads the exit
-code and `git diff`. The rules for agents that change this repo are in [AGENTS.md](AGENTS.md); the design is in
+skills directory (for Claude Code, `.claude/skills/`) to use it. An agent checks a run with the
+[JSON result](#json-result). The rules for agents that change this repo are in [AGENTS.md](AGENTS.md); the design is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## License

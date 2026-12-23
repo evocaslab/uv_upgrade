@@ -1,3 +1,4 @@
+import pathlib
 from typing import override
 
 from pydantic import BaseModel
@@ -8,6 +9,9 @@ from uv_upx.services.dependency_up.models.dependency_parsed import DependencyPar
 class ChangesItem(BaseModel):
     from_item: DependencyParsed
     to_item: DependencyParsed
+
+    py_project_path: pathlib.Path | None = None
+    """The `pyproject.toml` the change was written to; set by the caller that writes it."""
 
     @override
     def __str__(self) -> str:

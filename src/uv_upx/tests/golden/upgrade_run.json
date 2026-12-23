@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "status": "updated",
+  "changes": [
+    {
+      "file": "pyproject.toml",
+      "package": "httpx",
+      "old": ">=0.24.0",
+      "new": ">=0.28.1"
+    },
+    {
+      "file": "pyproject.toml",
+      "package": "pytest",
+      "old": ">=8.0",
+      "new": ">=9.0.1"
+    },
+    {
+      "file": "pyproject.toml",
+      "package": "rich",
+      "old": "",
+      "new": ">=14.2.0"
+    },
+    {
+      "file": "packages/context/pyproject.toml",
+      "package": "httpx",
+      "old": "",
+      "new": ">=0.28.1"
+    }
+  ],
+  "uv_steps": [
+    {
+      "command": "uv lock --upgrade",
+      "ok": true
+    },
+    {
+      "command": "uv sync --all-groups --all-extras --all-packages",
+      "ok": true
+    }
+  ],
+  "rolled_back": false,
+  "error": null
+}

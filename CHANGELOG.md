@@ -5,6 +5,12 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ## [Unreleased]
 
+### Added
+
+- `upgrade run --json` (and `uv-upgrade --json`): one JSON result with a `schema_version` on stdout, listing each
+  changed constraint, the `uv` steps, whether the files were rolled back and the error. Logs and `uv` output go to
+  stderr. Not with `--interactive`.
+
 ### Changed
 
 - README: a light and dark banner with the project's mark, built from `brand/`.

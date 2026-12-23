@@ -261,6 +261,22 @@ fn upgrade_workspace_profiles() {
 }
 
 #[test]
+fn upgrade_json_result() {
+    let fake = FakeUv::new(&workspace_lock());
+    for args in [
+        &["--json"][..],
+        &["--json", "--dry-run"],
+        &["--json", "--no-sync", "--profile", "with_pinned"],
+    ] {
+        assert_parity(Bin::Short, args, &workspace_fixture(), &fake);
+    }
+    let fake = FakeUv::new(&lock_after()).sync_fails();
+    assert_parity(Bin::Short, &["--json"], &simple_fixture(PYPROJECT), &fake);
+    let fake = FakeUv::new(&format!("{LOCK_BEFORE}\n# re-resolved\n"));
+    assert_parity(Bin::Short, &["--json"], &simple_fixture(PYPROJECT), &fake);
+}
+
+#[test]
 fn helpers_collect() {
     let fake = FakeUv::new("");
     let collect = ["helpers", "collect-top-level-dependencies-from-project"];

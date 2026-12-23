@@ -1,7 +1,7 @@
 import copy
 import logging
 import pathlib
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import BaseModel, ConfigDict
 from tomlkit import TOMLDocument
@@ -9,6 +9,9 @@ from tomlkit import TOMLDocument
 from uv_upx.services.get_all_pyprojects import PyProjectsRegistry
 from uv_upx.services.run_uv_related import UvSyncMode, run_uv_sync
 from uv_upx.services.toml import toml_save
+
+if TYPE_CHECKING:
+    from uv_upx.services.run_report import RunReport
 
 
 class UvLockWrapper(BaseModel):
@@ -49,6 +52,8 @@ def rollback_updater(
     rollback_data: RollbackData,
     #
     no_sync: bool = False,
+    #
+    report: RunReport | None = None,
 ) -> None:
     logger = logging.getLogger(__name__)
 
@@ -60,6 +65,7 @@ def rollback_updater(
         run_uv_sync(
             workdir=rollback_data.uv_lock.path.parent,
             uv_sync_mode=UvSyncMode.FROZEN,
+            report=report,
         )
 
     logger.info("Rollback completed.")

@@ -8,13 +8,18 @@ from uv_upx.services.run_uv_related import UnresolvedDependencyError, run_uv_loc
 if TYPE_CHECKING:
     import pathlib
 
+    from uv_upx.services.run_report import RunReport
+
 
 @safe_with(UnresolvedDependencyError, NonEmptyLocalSegmentsError)
 def update_lock_file(
     project_root_path: pathlib.Path,
+    *,
+    report: RunReport | None = None,
 ) -> None:
     # Because we want a fast update. Without triggering build for now.
     run_uv_lock(
         workdir=project_root_path,
         upgrade=True,
+        report=report,
     ).unwrap()

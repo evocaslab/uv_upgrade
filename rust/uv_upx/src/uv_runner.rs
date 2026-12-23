@@ -5,6 +5,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use crate::error::{Error, Result};
+use crate::report::RunReport;
 
 /// The text uv prints when a `>=` constraint meets a version with a local segment.
 pub const ERROR_TEXT_PART_NON_EMPTY_LOCAL_SEGMENT: &str =
@@ -31,21 +32,23 @@ pub fn classify_lock_failure(stderr: &str) -> Error {
 }
 
 /// `uv lock`, with `--upgrade` when asked. uv's stderr is shown to the user after the run (it is captured to detect
-/// the local-segment error); its stdout passes through.
+/// the local-segment error); its stdout passes through (to stderr with `--json`). The call is recorded in `report`.
 ///
 /// # Errors
 ///
 /// `Error::NonEmptyLocalSegments` or `Error::UnresolvedLock` on a non-zero exit, `Error::UvNotRunnable` when `uv`
 /// cannot be started.
-pub fn run_uv_lock(workdir: &Path, upgrade: bool) -> Result<()> {
+pub fn run_uv_lock(workdir: &Path, upgrade: bool, report: &mut RunReport) -> Result<()> {
+    let args = lock_args(upgrade);
     let output = Command::new("uv")
-        .args(lock_args(upgrade))
+        .args(&args)
         .current_dir(workdir)
         .stdin(Stdio::inherit())
-        .stdout(Stdio::inherit())
+        .stdout(report.uv_stdout())
         .stderr(Stdio::piped())
         .output()
         .map_err(Error::UvNotRunnable)?;
+    report.add_uv_step(&args, output.status.success());
 
     // Best effort, like `sys.stderr.write`: a closed stderr is not an error of the upgrade.
     let _ = std::io::stderr().write_all(&output.stderr);
@@ -87,12 +90,15 @@ pub fn sync_args(uv_sync_mode: UvSyncMode, include_all: bool) -> Vec<&'static st
 /// # Errors
 ///
 /// `Error::UnresolvedSync` on a non-zero exit, `Error::UvNotRunnable` when `uv` cannot be started.
-pub fn run_uv_sync(workdir: &Path, uv_sync_mode: UvSyncMode, include_all: bool) -> Result<()> {
+pub fn run_uv_sync(workdir: &Path, uv_sync_mode: UvSyncMode, include_all: bool, report: &mut RunReport) -> Result<()> {
+    let args = sync_args(uv_sync_mode, include_all);
     let status = Command::new("uv")
-        .args(sync_args(uv_sync_mode, include_all))
+        .args(&args)
         .current_dir(workdir)
+        .stdout(report.uv_stdout())
         .status()
         .map_err(Error::UvNotRunnable)?;
+    report.add_uv_step(&args, status.success());
     if status.success() {
         Ok(())
     } else {

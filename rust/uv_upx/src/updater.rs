@@ -1,6 +1,7 @@
 //! The upgrade flow: `uv lock --upgrade`, rewrite the `pyproject.toml` files from the new lock, sync; roll back on
 //! any failure, on "no changes" and on `--dry-run`.
 
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use crate::UpgradeProfile;
@@ -13,6 +14,7 @@ use crate::path_uri::path_as_uri;
 use crate::paths::get_and_check_path_to_uv_lock;
 use crate::pinned::change_pinned_constraints;
 use crate::pyprojects::{PyProject, get_all_pyprojects_by_project_root_path};
+use crate::report::{RunReport, RunStatus};
 use crate::toml_access::set_array_string;
 use crate::uv_lock::{DependenciesRegistry, get_dependencies_from_project};
 use crate::uv_runner::{UvSyncMode, run_uv_lock, run_uv_sync};
@@ -39,6 +41,8 @@ pub struct UpdaterOptions {
     pub no_sync: bool,
     /// Ask before each change.
     pub interactive: bool,
+    /// Print one JSON result (see [`RunReport`]) on stdout.
+    pub json_output: bool,
     /// Leave dependencies written without a version constraint as they are.
     pub keep_unconstrained: bool,
     /// Which operators move.
@@ -61,22 +65,22 @@ struct RollbackData {
     py_projects: Vec<PyProject>,
 }
 
-fn rollback_updater(rollback_data: &RollbackData, no_sync: bool) -> Result<()> {
+fn rollback_updater(rollback_data: &RollbackData, no_sync: bool, report: &mut RunReport) -> Result<()> {
     write_text(&rollback_data.uv_lock_path, &rollback_data.uv_lock_text)?;
     for py_project in &rollback_data.py_projects {
         py_project.restore()?;
     }
     if !no_sync {
         let workdir = rollback_data.uv_lock_path.parent().unwrap_or(Path::new("."));
-        run_uv_sync(workdir, UvSyncMode::Frozen, true)?;
+        run_uv_sync(workdir, UvSyncMode::Frozen, true, report)?;
     }
     logging::info(LOGGER_ROLLBACK, &"Rollback completed.");
     Ok(())
 }
 
-fn update_lock_file(project_root_path: &Path) -> Result<()> {
+fn update_lock_file(project_root_path: &Path, report: &mut RunReport) -> Result<()> {
     // A fast update, without triggering a build for now.
-    run_uv_lock(project_root_path, true)
+    run_uv_lock(project_root_path, true, report)
 }
 
 fn update_lock_file_with_fallback(
@@ -84,15 +88,16 @@ fn update_lock_file_with_fallback(
     collected: &CollectedTopLevelDependencies,
     rollback_data: &RollbackData,
     options: UpdaterOptions,
+    report: &mut RunReport,
 ) -> Result<()> {
-    match update_lock_file(project_root_path) {
+    match update_lock_file(project_root_path, report) {
         Ok(()) => Ok(()),
         Err(Error::NonEmptyLocalSegments) => {
             // Workaround for dependencies with local segments.
             logging::error(LOGGER_RUN, &LOCAL_SEGMENTS_MESSAGE);
-            rollback_updater(rollback_data, options.no_sync)?;
+            rollback_updater(rollback_data, options.no_sync, report)?;
             change_pinned_constraints(collected, true)?;
-            update_lock_file(project_root_path)
+            update_lock_file(project_root_path, report)
         }
         Err(error) => Err(error),
     }
@@ -102,6 +107,7 @@ fn handle_py_projects(
     dependencies_registry: &DependenciesRegistry,
     collected: &mut CollectedTopLevelDependencies,
     options: UpdaterOptions,
+    report: &mut RunReport,
 ) -> Result<Vec<ChangesItem>> {
     let mut changes = Vec::new();
     if options.interactive {
@@ -146,12 +152,13 @@ fn handle_py_projects(
                 logging::info(LOGGER_GROUPS, &format!("  {change}"));
             }
         }
+        report.add_changes(&py_project.pyproject.path, &changes_local);
         changes.extend(changes_local);
     }
     Ok(changes)
 }
 
-fn finalize_updating(project_root_path: &Path, options: UpdaterOptions) -> Result<()> {
+fn finalize_updating(project_root_path: &Path, options: UpdaterOptions, report: &mut RunReport) -> Result<()> {
     if options.dry_run {
         logging::info(LOGGER_FINALIZE, &"Dry run. No changes were made.");
         return Ok(());
@@ -169,11 +176,11 @@ fn finalize_updating(project_root_path: &Path, options: UpdaterOptions) -> Resul
         }
     }
     if options.no_sync {
-        run_uv_lock(project_root_path, false)?;
+        run_uv_lock(project_root_path, false, report)?;
         logging::info(LOGGER_FINALIZE, &"Updated uv.lock successfully.");
     } else {
         // Because we want to re-check that all is ok.
-        run_uv_sync(project_root_path, UvSyncMode::Default, true)?;
+        run_uv_sync(project_root_path, UvSyncMode::Default, true, report)?;
         logging::info(
             LOGGER_FINALIZE,
             &"Synced dependencies successfully with updating uv.lock.",
@@ -188,17 +195,18 @@ fn apply_updates(
     collected: &mut CollectedTopLevelDependencies,
     rollback_data: &RollbackData,
     options: UpdaterOptions,
+    report: &mut RunReport,
 ) -> Result<bool> {
-    update_lock_file_with_fallback(project_root_path, collected, rollback_data, options)?;
+    update_lock_file_with_fallback(project_root_path, collected, rollback_data, options, report)?;
 
     let dependencies_registry = get_dependencies_from_project(project_root_path)?;
 
-    if handle_py_projects(&dependencies_registry, collected, options)?.is_empty() {
+    if handle_py_projects(&dependencies_registry, collected, options, report)?.is_empty() {
         return Ok(false);
     }
     logging::info(LOGGER_RUN, &"Updated pyproject.toml files successfully.");
 
-    finalize_updating(project_root_path, options)?;
+    finalize_updating(project_root_path, options, report)?;
     Ok(true)
 }
 
@@ -244,9 +252,11 @@ pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<
         change_pinned_constraints(&collected, false)?;
     }
 
+    let mut report = RunReport::new(project_root_path, options.json_output);
+    let mut is_updated = false;
     let mut rollback_message: Option<String> = None;
-    match apply_updates(project_root_path, &mut collected, &rollback_data, options) {
-        Ok(true) => {}
+    match apply_updates(project_root_path, &mut collected, &rollback_data, options, &mut report) {
+        Ok(true) => is_updated = true,
         Ok(false) => {
             let message = "No important changes detected. Rolling back to previous state.";
             logging::info(LOGGER_RUN, &message);
@@ -259,6 +269,7 @@ pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<
             );
             logging::error(LOGGER_RUN, &message);
             rollback_message = Some(message);
+            report.error = Some(error.to_string());
         }
     }
     if options.dry_run {
@@ -266,10 +277,38 @@ pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<
     }
 
     if let Some(message) = rollback_message {
-        match rollback_updater(&rollback_data, options.no_sync) {
-            Ok(()) => logging::info(LOGGER_RUN, &message),
-            Err(error) => logging::error(LOGGER_RUN, &format!("Failed to rollback: '{error}'")),
+        match rollback_updater(&rollback_data, options.no_sync, &mut report) {
+            Ok(()) => {
+                report.rolled_back = true;
+                logging::info(LOGGER_RUN, &message);
+            }
+            Err(error) => {
+                let message = format!("Failed to rollback: '{error}'");
+                logging::error(LOGGER_RUN, &message);
+                report.error.get_or_insert(message);
+            }
         }
     }
+    if options.json_output {
+        report.status = run_status(&report, options, is_updated);
+        print_report(&report)?;
+    }
     Ok(())
+}
+
+const fn run_status(report: &RunReport, options: UpdaterOptions, is_updated: bool) -> RunStatus {
+    if report.error.is_some() {
+        RunStatus::Failed
+    } else if options.dry_run {
+        RunStatus::DryRun
+    } else if is_updated {
+        RunStatus::Updated
+    } else {
+        RunStatus::Unchanged
+    }
+}
+
+fn print_report(report: &RunReport) -> Result<()> {
+    let text = serde_json::to_string_pretty(report).map_err(|error| Error::Report(error.into()))?;
+    writeln!(std::io::stdout().lock(), "{text}").map_err(Error::Report)
 }
