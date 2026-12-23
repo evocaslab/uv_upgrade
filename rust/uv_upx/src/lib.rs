@@ -16,6 +16,7 @@ pub mod path_uri;
 pub mod paths;
 pub mod pinned;
 pub mod pyprojects;
+pub mod report;
 pub mod toml_access;
 pub mod updater;
 pub mod uv_lock;

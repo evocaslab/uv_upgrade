@@ -39,6 +39,9 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 inquire = { version = "0.9", default-features = false, features = ["crossterm"] }
 # Error types
 thiserror = "2"
+# The `upgrade run --json` result: the same text as pydantic's `model_dump_json(indent=2)`
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0"
 
 [dev-dependencies]
 insta = "1.49"

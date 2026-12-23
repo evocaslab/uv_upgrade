@@ -15,6 +15,13 @@ KEEP_UNCONSTRAINED_HELP = " ".join(
     ),
 )
 
+JSON_HELP = " ".join(
+    (
+        "Print one JSON result (with a schema_version) on stdout; logs and uv output go to stderr.",
+        "Not with --interactive.",
+    ),
+)
+
 NO_SYNC_HELP = " ".join(
     (
         "Do not run uv-sync.",
@@ -94,6 +101,8 @@ def run(  # noqa: PLR0913  # Typer maps each CLI option to its own parameter, th
         ),
     ] = False,
     #
+    json_output: Annotated[bool, typer.Option("--json", help=JSON_HELP)] = False,
+    #
     _version: Annotated[
         bool | None,
         typer.Option(
@@ -105,6 +114,10 @@ def run(  # noqa: PLR0913  # Typer maps each CLI option to its own parameter, th
     ] = None,
 ) -> None:
     """Update pyproject.toml dependencies to latest compatible versions."""
+    if json_output and interactive:
+        msg = "--json cannot be used with --interactive."
+        raise typer.BadParameter(msg)
+
     run_updater(
         project_root_path=normalize_and_check_path_to_project_root(project_root_path),
         options=UpdaterOptions(
@@ -116,6 +129,8 @@ def run(  # noqa: PLR0913  # Typer maps each CLI option to its own parameter, th
             no_sync=no_sync,
             #
             interactive=interactive,
+            #
+            json_output=json_output,
             #
             keep_unconstrained=keep_unconstrained,
             #

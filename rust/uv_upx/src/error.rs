@@ -67,6 +67,10 @@ pub enum Error {
     #[error("Failed to sync dependencies with 'uv sync'. Please check your dependency specifications.")]
     UnresolvedSync,
 
+    /// The `--json` result could not be written.
+    #[error("Failed to write the JSON result: {0}")]
+    Report(#[source] std::io::Error),
+
     /// The interactive prompt failed or was interrupted.
     #[error("Interactive prompt failed: {0}")]
     Prompt(String),
@@ -79,7 +83,7 @@ impl Error {
         match self {
             Self::NotADirectory(_) => "<class 'NotADirectoryError'>",
             Self::NotFound(_) => "<class 'FileNotFoundError'>",
-            Self::Io { .. } | Self::UvNotRunnable(_) => "<class 'OSError'>",
+            Self::Io { .. } | Self::UvNotRunnable(_) | Self::Report(_) => "<class 'OSError'>",
             Self::Toml { .. } => "<class 'tomlkit.exceptions.ParseError'>",
             Self::Validation { .. } => "<class 'pydantic_core._pydantic_core.ValidationError'>",
             Self::InvalidDependency(_) => "<class 'ValueError'>",

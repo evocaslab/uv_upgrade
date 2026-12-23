@@ -14,10 +14,19 @@ Run it in the project or workspace root (the folder with the top `pyproject.toml
 | Show the changes, keep nothing                      | `uv-upx upgrade run --dry-run`             |
 | Leave dependencies without a constraint alone       | `uv-upx upgrade run --keep-unconstrained`  |
 | Also move `==` pins                                 | `uv-upx upgrade run --profile with_pinned` |
+| Read the result as JSON (add to any row above)      | `uv-upx upgrade run --json`                |
 
-Install it with `uv tool install uv-upx`. Check the result with `git diff` on the `pyproject.toml` files: only
-constraints change, comments and layout stay. Upper bounds (`<`, `<=`, `~=`) are kept on purpose. A failed run
-restores `pyproject.toml` and `uv.lock`. There is no `--json` output yet: read the exit code and the diff.
+Install it with `uv tool install uv-upx`. Upper bounds (`<`, `<=`, `~=`) are kept on purpose. A failed run restores
+`pyproject.toml` and `uv.lock`.
+
+Check the result with `--json` (one object on stdout, logs on stderr; not in version 0.5.0 and older):
+
+- `status`: `updated`, `unchanged`, `dry_run` or `failed`. A failed update or rollback still exits 0, so read it.
+- `changes`: `file`, `package`, `old`, `new`. With `rolled_back: true`, none of them is left on disk.
+- `uv_steps`: `command` and `ok`. `error`: the first failure, else `null`.
+- No JSON and a non-zero exit: the run stopped before the update (for example no `uv.lock`); read stderr.
+
+Without `--json`, check `git diff` on the `pyproject.toml` files: only constraints change, comments and layout stay.
 
 ## Rules
 

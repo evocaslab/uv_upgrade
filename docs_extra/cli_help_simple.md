@@ -18,6 +18,7 @@ $ run [OPTIONS]
 * `--profile <default|with_pinned>`: Which profile to use when upgrading dependencies. (Experimental feature)
 * `--interactive`: Enable interactive mode for selecting updates. (Experimental feature)
 * `--keep-unconstrained`: Leave dependencies written without a version constraint (like `bla`) as they are. By default they get a lower bound at the locked version.
+* `--json`: Print one JSON result (with a schema_version) on stdout; logs and uv output go to stderr. Not with --interactive.
 * `--version`: Show version and exit.
 * `--install-completion`: Install completion for the current shell.
 * `--show-completion`: Show completion for the current shell, to copy it or customize the installation.

@@ -12,7 +12,7 @@ test that proves it. Status: `built` (every line names a test that exists), `par
 | US-1 | raise the constraints of a workspace to the locked versions | Python developer using uv | built  |
 | US-2 | see the changes without keeping them                        | Python developer using uv | built  |
 | US-3 | recover from a failed uv step                               | Python developer using uv | built  |
-| US-4 | run the upgrade from an agent and read a machine result     | AI agent                  | gap    |
+| US-4 | run the upgrade from an agent and read a machine result     | AI agent                  | built  |
 
 ## US-1: raise the constraints of a workspace to the locked versions
 
@@ -74,12 +74,12 @@ id: US-4
 actor: AI agent
 goal: run the upgrade from an agent and read a machine result
 why: so that an agent can check what changed without parsing human text
-status: gap
+status: built
 accept:
   - gwt: Given `--json`, when the upgrade runs, then it prints one JSON result with a schema_version.
-    test: none yet
+    test: test_json_result_golden
 proof:
-  cmd: none yet
+  cmd: uv run pytest
 ```
 
 ## Retired

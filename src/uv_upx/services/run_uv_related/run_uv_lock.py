@@ -11,6 +11,8 @@ from uv_upx.services.run_uv_related.exceptions import UnresolvedDependencyError
 if TYPE_CHECKING:
     import pathlib
 
+    from uv_upx.services.run_report import RunReport
+
 
 # noinspection PyTypeChecker
 @safe_with(UnresolvedDependencyError, NonEmptyLocalSegmentsError)
@@ -18,6 +20,7 @@ def run_uv_lock(
     workdir: pathlib.Path,
     *,
     upgrade: bool = False,
+    report: RunReport | None = None,
 ) -> None:
     # uv lock --upgrade
     command = ["uv", "lock"]
@@ -28,10 +31,13 @@ def run_uv_lock(
         command,
         check=False,
         cwd=workdir,
+        stdout=report.uv_stdout if report else None,
         stderr=subprocess.PIPE,
         text=True,
     )
     _ = sys.stderr.write(completed.stderr)
+    if report:
+        report.add_uv_step(command, ok=completed.returncode == 0)
     try:
         completed.check_returncode()
     except subprocess.CalledProcessError as e:
