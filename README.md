@@ -17,6 +17,8 @@
 Upgrade the dependency constraints in the `pyproject.toml` files of a uv project or workspace to the versions `uv`
 locks.
 
+Status: beta. Published on PyPI; while the version is `0.x`, a minor release may change behaviour.
+
 Before, with `pydantic` 2.12.5 and `tomlkit` 0.13.3 available:
 
 ```toml
@@ -131,6 +133,15 @@ uv-upx --install-completion
 ```
 
 Note: relatively safe to run multiple times. It just adds extra newlines to your shell config when run multiple times.
+
+## Docs map
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): how it is built.
+- [Decision records](docs/decisions/): choices made and why.
+- [User stories](docs/user-stories.md): who uses it and for what.
+- [Behaviour](docs_extra/behaviour.md): every rewrite rule, with examples.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each release.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability.
 
 ## Use with AI agents
 
