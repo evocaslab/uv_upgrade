@@ -51,7 +51,7 @@ commands, flags, log lines and file edits).
   `README.remotified.md`; commit them. Update `README.md` by hand when usage changes.
 - Do not edit generated files by hand.
 - Refactoring: a countable smell is a ruff/radon/vulture finding, not an opinion; a real finding becomes an item in
-  `docs/backlog/`. No refactor without a characterization test first, in its own `refactor:` commit, tests untouched
+  HQ's backlog (`backlog_file`). No refactor without a characterization test first, in its own `refactor:` commit, tests untouched
   ([HQ refactoring-and-smells](https://github.com/evocaslab/hq/blob/main/practices/refactoring-and-smells.md)).
 - TDD: a behaviour starts with a failing test; version parsing and dependency rewriting also have hypothesis
   properties (`services/dependency_up/tests/test_properties.py`)
@@ -100,7 +100,9 @@ PyPI by trusted publishing and creates the GitHub release; there are no local cr
   `practices_search`, `backlog_list`, `backlog_get`; load them with ToolSearch `hq`); fall back to the HQ checkout's
   files and `just` when the server is not connected.
   [Reasoning](https://github.com/evocaslab/hq/blob/main/practices/agent-instructions.md#use-the-mcp-for-practices-and-tasks).
+- A judgment call for the maintainer is a `maintainer-question` GitHub issue with a stated default, never a stop: take
+  the safe, easy to undo option meanwhile (`maintainer-questions.md` below).
 
 Shared best practices and the reasons behind these rules: <https://github.com/evocaslab/hq/tree/main/practices>
 (`quality-gate.md`, `lint-strictness.md`, `just-task-runner.md`, `gitignore-and-ide.md`,
-`releases-and-versions.md`, `supply-chain-security.md`).
+`releases-and-versions.md`, `supply-chain-security.md`, `maintainer-questions.md`).

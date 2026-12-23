@@ -60,7 +60,7 @@ def handle_py_project_v2(
                     )
 
                 if apply_change:
-                    changes.append(change_or_none)
+                    changes.append(change_or_none.model_copy(update={"py_project_path": py_project.path}))
                     group.parsed_dependencies[index] = DependencyItemParsed(
                         index_in_group=dependency.index_in_group,
                         parsed=dependency_candidate,

@@ -11,6 +11,7 @@ from uv_upx.services.local_segments.exceptions import NonEmptyLocalSegmentsError
 from uv_upx.services.normalize_paths import get_and_check_path_to_uv_lock
 from uv_upx.services.parse_v2.change_pinned_constraints import change_pinned_constraints
 from uv_upx.services.parse_v2.collect_dependencies import collect_top_level_dependencies
+from uv_upx.services.run_report import RunReport, RunStatus
 from uv_upx.services.toml import toml_load
 from uv_upx.services.updater.finalize_updating import finalize_updating
 from uv_upx.services.updater.rollback_updater import RollbackData, rollback_updater
@@ -37,12 +38,14 @@ def _update_lock_file_with_fallback(
     collected_top_level_dependencies: CollectedTopLevelDependencies,
     rollback_data: RollbackData,
     options: UpdaterOptions,
+    report: RunReport,
 ) -> None:
     """Update `uv.lock`. Raise on failure."""
     logger = logging.getLogger(__name__)
 
     match update_lock_file(
         project_root_path,
+        report=report,
     ):
         case Ok():
             pass
@@ -54,6 +57,8 @@ def _update_lock_file_with_fallback(
                 rollback_data=rollback_data,
                 #
                 no_sync=options.no_sync,
+                #
+                report=report,
             )
 
             change_pinned_constraints(
@@ -63,6 +68,7 @@ def _update_lock_file_with_fallback(
 
             update_lock_file(
                 project_root_path,
+                report=report,
             ).unwrap()
 
         case Err(e):
@@ -75,6 +81,7 @@ def _apply_updates(
     collected_top_level_dependencies: CollectedTopLevelDependencies,
     rollback_data: RollbackData,
     options: UpdaterOptions,
+    report: RunReport,
 ) -> bool:
     """Update the lock file and the pyproject.toml files. Raise on failure.
 
@@ -87,11 +94,12 @@ def _apply_updates(
         collected_top_level_dependencies=collected_top_level_dependencies,
         rollback_data=rollback_data,
         options=options,
+        report=report,
     )
 
     dependencies_registry = get_dependencies_from_project(workdir=project_root_path)
 
-    if not handle_py_projects_v2(
+    changes = handle_py_projects_v2(
         collected_top_level_dependencies=collected_top_level_dependencies,
         dependencies_registry=dependencies_registry,
         #
@@ -103,20 +111,17 @@ def _apply_updates(
             profile=options.profile,
             keep_unconstrained=options.keep_unconstrained,
         ),
-    ):
+    )
+    report.add_changes(changes)
+    if not changes:
         return False
 
     logger.info("Updated pyproject.toml files successfully.")
 
     finalize_updating(
         project_root_path,
-        dry_run=options.dry_run,
-        #
-        no_sync=options.no_sync,
-        #
-        profile=options.profile,
-        #
-        interactive=options.interactive,
+        options=options,
+        report=report,
     ).unwrap()
 
     return True
@@ -161,12 +166,16 @@ def run_updater(
             collected_top_level_dependencies=collected_top_level_dependencies,
         )
 
+    report = RunReport(project_root_path=project_root_path, json_output=options.json_output)
+    is_updated = False
+
     try:
         is_updated = _apply_updates(
             project_root_path=project_root_path,
             collected_top_level_dependencies=collected_top_level_dependencies,
             rollback_data=rollback_data,
             options=options,
+            report=report,
         )
     # Any failure must lead to the rollback, so all exceptions are caught (and logged with the traceback).
     except Exception as e:
@@ -174,6 +183,7 @@ def run_updater(
         logger.exception(msg)
         is_rollback_needed = True
         rollback_message = msg
+        report.error = str(e)
     else:
         if not is_updated:
             msg = "No important changes detected. Rolling back to previous state."
@@ -185,14 +195,43 @@ def run_updater(
         rollback_message = "Dry run enabled, rolling back to previous state."
         is_rollback_needed = True
 
+    if is_rollback_needed:
+        _final_rollback(rollback_data, options, rollback_message, report)
+
+    if options.json_output:
+        _print_report(report, options, is_updated=is_updated)
+
+
+def _final_rollback(
+    rollback_data: RollbackData,
+    options: UpdaterOptions,
+    rollback_message: str,
+    report: RunReport,
+) -> None:
+    """Restore the files at the end of the run. A failure is logged and reported, not raised."""
+    logger = logging.getLogger(__name__)
+
     try:
-        if is_rollback_needed:
-            rollback_updater(
-                rollback_data=rollback_data,
-                #
-                no_sync=options.no_sync,
-            )
-            logger.info(rollback_message)
+        rollback_updater(
+            rollback_data=rollback_data,
+            #
+            no_sync=options.no_sync,
+            #
+            report=report,
+        )
+        report.rolled_back = True
+        logger.info(rollback_message)
     except Exception as e:
         msg = f"Failed to rollback: '{e}'"
         logger.exception(msg)
+        report.error = report.error or msg
+
+
+def _print_report(report: RunReport, options: UpdaterOptions, *, is_updated: bool) -> None:
+    if report.error is not None:
+        report.status = RunStatus.FAILED
+    elif options.dry_run:
+        report.status = RunStatus.DRY_RUN
+    elif is_updated:
+        report.status = RunStatus.UPDATED
+    print(report.model_dump_json(indent=2))

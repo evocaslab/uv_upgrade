@@ -16,6 +16,9 @@ class UpdaterOptions:
     #
     interactive: bool = False
     #
+    json_output: bool = False
+    """Print one JSON result (see `run_report`) on stdout."""
+    #
     keep_unconstrained: bool = False
     """Leave dependencies written without a version constraint as they are."""
     #

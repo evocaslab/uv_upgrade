@@ -5,8 +5,18 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+### Added
+
+- `upgrade run --json` (and `uv-upgrade --json`): one JSON result with a `schema_version` on stdout, listing each
+  changed constraint, the `uv` steps, whether the files were rolled back and the error. Logs and `uv` output go to
+  stderr. Not with `--interactive`.
+
 ### Changed
 
+- README: a light and dark banner with the project's mark, built from `brand/`.
+- README: a maturity line and a docs map with links to the decision records and the security policy.
 - Git history rewritten on 2026-11-28 to replace a personal commit e-mail: every commit SHA changed, and the tags
   (`v0.5.0` and the `archive/` tags) keep their names but point at the rewritten commits. Released packages on PyPI
   are unchanged. A clone from before that date needs `git fetch --force --tags` and a reset of `main`.

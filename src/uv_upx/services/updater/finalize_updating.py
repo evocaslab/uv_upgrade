@@ -11,33 +11,33 @@ from uv_upx.services.upgrade_profile import UpgradeProfile
 if TYPE_CHECKING:
     import pathlib
 
+    from uv_upx.services.run_report import RunReport
+    from uv_upx.services.updater.options import UpdaterOptions
+
 
 # noinspection PyTypeChecker
 @safe_with(UnresolvedDependencyError, NonEmptyLocalSegmentsError)
 def finalize_updating(
     project_root_path: pathlib.Path,
     *,
-    dry_run: bool = False,
+    options: UpdaterOptions,
     #
-    no_sync: bool = False,
-    #
-    profile: UpgradeProfile = UpgradeProfile.DEFAULT,
-    #
-    interactive: bool = False,
+    report: RunReport | None = None,
 ) -> None:
     logger = logging.getLogger(__name__)
 
-    if dry_run:
+    if options.dry_run:
         logger.info("Dry run. No changes were made.")
         return
 
-    if profile == UpgradeProfile.WITH_PINNED or interactive:
+    if options.profile == UpgradeProfile.WITH_PINNED or options.interactive:
         uv_lock_path = get_and_check_path_to_uv_lock(project_root_path)
         uv_lock_path.unlink(missing_ok=True)
 
-    if no_sync:
+    if options.no_sync:
         match run_uv_lock(
             workdir=project_root_path,
+            report=report,
         ):
             case Ok():
                 pass
@@ -50,5 +50,6 @@ def finalize_updating(
         run_uv_sync(
             workdir=project_root_path,
             uv_sync_mode=UvSyncMode.DEFAULT,
+            report=report,
         )
         logger.info("Synced dependencies successfully with updating uv.lock.")

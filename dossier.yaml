@@ -2,6 +2,17 @@
 # Each part: `present` with its paths, or `exempt` with a reason.
 schema: 1
 kind: cli
+boundaries: # the rules of docs_extra/boundaries.md: only run_uv_related runs uv, only the TOML writer writes files
+  cmd:
+    [
+      uv,
+      run,
+      --locked,
+      pytest,
+      -q,
+      --no-cov,
+      src/uv_upx/tests/test_boundaries.py,
+    ]
 parts:
   identity:
     present: [brand/brand.yaml, docs/brand.md]
