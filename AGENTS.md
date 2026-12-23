@@ -51,7 +51,7 @@ commands, flags, log lines and file edits).
   `README.remotified.md`; commit them. Update `README.md` by hand when usage changes.
 - Do not edit generated files by hand.
 - Refactoring: a countable smell is a ruff/radon/vulture finding, not an opinion; a real finding becomes an item in
-  `docs/backlog/`. No refactor without a characterization test first, in its own `refactor:` commit, tests untouched
+  HQ's backlog (`backlog_file`). No refactor without a characterization test first, in its own `refactor:` commit, tests untouched
   ([HQ refactoring-and-smells](https://github.com/evocaslab/hq/blob/main/practices/refactoring-and-smells.md)).
 - TDD: a behaviour starts with a failing test; version parsing and dependency rewriting also have hypothesis
   properties (`services/dependency_up/tests/test_properties.py`)
