@@ -5,6 +5,8 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
 ### Added
 
 - `upgrade run --json` (and `uv-upgrade --json`): one JSON result with a `schema_version` on stdout, listing each
