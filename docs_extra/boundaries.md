@@ -12,4 +12,4 @@ uv-upx is one deployable CLI (a modular monolith); nothing is split
 | Rollback when uv or the rewrite fails                                      | uv-upx               | `services/updater/rollback_updater.py`                              |
 
 Rules: uv is called only as a subprocess through `run_uv_related/` (tests use `tests/fake_uv.py`); the lock file is
-read, never written by uv-upx; the registry (`DependenciesRegistry`) is the one way lock data reaches the rewrite.
+read, never written by uv-upx (`tests/test_boundaries.py` checks the first two); the registry (`DependenciesRegistry`) is the one way lock data reaches the rewrite.

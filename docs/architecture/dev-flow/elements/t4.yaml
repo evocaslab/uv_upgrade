@@ -3,4 +3,4 @@ kind: component
 name: "T4 nightly"
 tags: [tier]
 lane: Nightly
-description: ".github/workflows/nightly.yml, daily on main (GitHub-hosted): just q-check and just q-secrets. Weekly Dependabot bumps (actions, uv, pre-commit)."
+description: ".github/workflows/nightly.yml, daily on main (GitHub-hosted): just q-check and just q-secrets, with the setup-uv cache on (as in ci.yml and dev-flow.yml). Weekly Dependabot bumps (actions, uv, pre-commit)."
