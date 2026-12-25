@@ -3,4 +3,4 @@ kind: component
 name: "T2 pull request"
 tags: [tier]
 lane: Land
-description: "A pull request with the required check gate (job gate of ci.yml: hooks, pytest, basedpyright, mypy). just q-check by hand before committing also runs cargo test. No landing recipe. On a pull request autofix.yml commits what the fixer hooks, lint fixes and regeneration change, runs the gate on that commit and reports it as the required check."
+description: "A pull request with the required check gate (job gate of ci.yml: hooks, pytest, basedpyright, mypy). just q-check by hand before committing also runs cargo test. No landing recipe. On a pull request autofix.yml commits what the fixer hooks, lint fixes and regeneration change, runs the gate on that commit and reports it as the required check. autofix.yml never commits a change under .github/, whatever the file name."
