@@ -9,6 +9,10 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 - `--dry-run` no longer runs `uv sync`: it neither creates nor changes `.venv`. In a fresh clone it installed every
   dependency before, although it says that no changes were made. The JSON result lists no `uv sync` step then.
+- Ctrl-C during an upgrade restores `pyproject.toml` and `uv.lock`. Before, they stayed changed, even with `--dry-run`,
+  and `--profile with_pinned` left every `==` as `>=`.
+- A package that `uv.lock` holds at two versions (one per Python version, say) is left as it is, with a warning. Before,
+  every line of it got the same version, and the upgrade could fail or drop the older Python.
 
 ## [0.6.0] - 2026-12-23
 

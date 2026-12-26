@@ -27,7 +27,14 @@ def update_dependency_v2(
     """Updates the dependency version based on registry lookup.
 
     A dependency without a version constraint gets `>=<locked version>`, unless `options.keep_unconstrained` is set.
+    A package locked at several versions is left alone: which of them belongs to this line is not known here.
     """
+    forked_versions = dependencies_registry.get_forked_versions(parsed.package_name)
+    if forked_versions:
+        msg = f"{parsed.package_name} is locked at several versions ({', '.join(forked_versions)}): left as it is."
+        logging.getLogger(__name__).warning(msg)
+        return None
+
     version_new = dependencies_registry.root.get(parsed.package_name)
     if version_new is None:
         # Note: raise error, because it now we have all the dependencies in the registry.

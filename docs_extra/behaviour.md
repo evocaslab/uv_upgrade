@@ -96,6 +96,19 @@ It skips unhandled and complex constraints. Like:
 
 - `bla<1.0.0`
 
+## Skip packages locked at several versions
+
+`uv.lock` can hold two versions of one package, for example one for old Python versions and one for new:
+
+```toml
+dependencies = [
+    "numpy>=1.26; python_version < '3.11'",
+    "numpy>=2.0; python_version >= '3.11'",
+]
+```
+
+Such lines are left as they are, with a warning that names the locked versions. Raise them by hand.
+
 ## Style preservation
 
 It preserves comments in the `pyproject.toml` file. Like here:
@@ -117,6 +130,9 @@ If something goes wrong, it rolls back the changes to the `pyproject.toml` and `
 
 `--dry-run` restores the same files at the end. It runs `uv lock --upgrade` but never `uv sync`, so `.venv` is not
 created or changed.
+
+Ctrl-C does the same, then stops with a non-zero exit code. Without `--no-sync` or `--dry-run` the environment is synced
+back too; a second Ctrl-C skips that, the files are already restored.
 
 ## Rollback on no-changes
 

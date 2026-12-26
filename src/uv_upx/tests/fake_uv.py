@@ -21,6 +21,8 @@ class FakeUv:
     lock_stderr: str = ""
     sync_fails: bool = False
     """`uv sync` fails, except the `--frozen` one of the rollback."""
+    interrupt_at: list[str] | None = None
+    """The command during which the user presses Ctrl-C."""
 
     commands: list[list[str]] = dataclasses.field(default_factory=list[list[str]])
 
@@ -46,6 +48,8 @@ class FakeUv:
             case _:
                 pass
 
+        if args == self.interrupt_at:
+            raise KeyboardInterrupt
         completed = subprocess.CompletedProcess(args, returncode, stdout=None, stderr=stderr)
         if check:
             completed.check_returncode()
