@@ -71,7 +71,8 @@ def test_dry_run_restores_files(tmp_path: pathlib.Path, monkeypatch: pytest.Monk
 
     assert pyproject.read_text() == PYPROJECT
     assert uv_lock.read_text() == LOCK_BEFORE
-    assert fake.commands == [UPGRADE, SYNC_FROZEN]
+    # No `uv sync`: a dry run neither creates nor changes the environment.
+    assert fake.commands == [UPGRADE]
 
 
 def test_nothing_to_upgrade_restores_lock(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
