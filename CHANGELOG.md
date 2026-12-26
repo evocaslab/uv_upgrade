@@ -5,6 +5,11 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ## [Unreleased]
 
+### Fixed
+
+- `--dry-run` no longer runs `uv sync`: it neither creates nor changes `.venv`. In a fresh clone it installed every
+  dependency before, although it says that no changes were made. The JSON result lists no `uv sync` step then.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added

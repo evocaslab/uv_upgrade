@@ -115,6 +115,9 @@ dependencies = [
 
 If something goes wrong, it rolls back the changes to the `pyproject.toml` and `uv.lock` files.
 
+`--dry-run` restores the same files at the end. It runs `uv lock --upgrade` but never `uv sync`, so `.venv` is not
+created or changed.
+
 ## Rollback on no-changes
 
 If nothing from pyproject.toml was changed, it rolls back the changes to the `uv.lock` file.

@@ -42,7 +42,7 @@ goal: see the changes without keeping them
 why: so that the change can be reviewed before it is made
 status: built
 accept:
-  - gwt: Given `--dry-run`, when the upgrade runs, then the files are restored afterwards.
+  - gwt: Given `--dry-run`, when the upgrade runs, then the files are restored afterwards and the environment is not touched.
     test: test_dry_run_restores_files
 proof:
   cmd: uv run pytest
