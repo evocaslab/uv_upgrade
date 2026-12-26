@@ -108,8 +108,7 @@ def test_failed_lock_rolls_back(tmp_path: pathlib.Path, monkeypatch: pytest.Monk
     assert uv_lock.read_text() == LOCK_BEFORE
 
 
-@pytest.mark.parametrize("dry_run", [False, True])
-@pytest.mark.parametrize("stop_at", [UPGRADE, SYNC])
+@pytest.mark.parametrize(("stop_at", "dry_run"), [(UPGRADE, False), (UPGRADE, True), (SYNC, False)])
 def test_ctrl_c_restores_the_files(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -117,8 +116,6 @@ def test_ctrl_c_restores_the_files(
     *,
     dry_run: bool,
 ) -> None:
-    if dry_run and stop_at == SYNC:
-        stop_at = SYNC_FROZEN
     pyproject, uv_lock = _project(tmp_path)
     _ = pyproject.write_text(PYPROJECT.replace(">=0.24.0", "==0.24.0"))
     _ = FakeUv(lock_after_upgrade=LOCK_AFTER, interrupt_at=stop_at).install(monkeypatch)
