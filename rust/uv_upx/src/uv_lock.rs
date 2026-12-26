@@ -12,29 +12,52 @@ use crate::toml_access::toml_parse;
 
 /// Package name to locked version.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct DependenciesRegistry(BTreeMap<PackageName, String>);
+pub struct DependenciesRegistry {
+    versions: BTreeMap<PackageName, String>,
+    /// The packages locked at several versions (by markers or conflicting groups).
+    forked: BTreeMap<PackageName, Vec<String>>,
+}
 
 impl DependenciesRegistry {
     /// A registry from `(name, version)` pairs (names are normalized).
     pub fn from_pairs<'a>(pairs: impl IntoIterator<Item = (&'a str, &'a str)>) -> Self {
-        Self(
-            pairs
-                .into_iter()
-                .map(|(name, version)| (PackageName::new(name), version.to_owned()))
-                .collect(),
-        )
+        let mut registry = Self::default();
+        for (name, version) in pairs {
+            registry.add_locked(name, version);
+        }
+        registry
+    }
+
+    /// Add one entry of the lock file. Of a package locked at several versions, `get` gives the last.
+    fn add_locked(&mut self, name: &str, version: &str) {
+        let name = PackageName::new(name);
+        if let Some(known) = self.versions.get(&name)
+            && known != version
+        {
+            let versions = self.forked.entry(name.clone()).or_insert_with(|| vec![known.clone()]);
+            if !versions.iter().any(|each| each == version) {
+                versions.push(version.to_owned());
+            }
+        }
+        self.versions.insert(name, version.to_owned());
     }
 
     /// The locked version of a package.
     #[must_use]
     pub fn get(&self, name: &PackageName) -> Option<&str> {
-        self.0.get(name).map(String::as_str)
+        self.versions.get(name).map(String::as_str)
+    }
+
+    /// The versions of a package that is locked at several, else nothing.
+    #[must_use]
+    pub fn forked_versions(&self, name: &PackageName) -> &[String] {
+        self.forked.get(name).map_or(&[], Vec::as_slice)
     }
 
     /// Name to version, sorted by name.
     #[must_use]
     pub const fn as_map(&self) -> &BTreeMap<PackageName, String> {
-        &self.0
+        &self.versions
     }
 }
 
@@ -77,7 +100,7 @@ pub fn parse_from_uv_lock_file(content: &str, path: &Path) -> Result<Dependencie
                     path: path.to_path_buf(),
                     detail: format!("package {name}: `version` is not a string"),
                 })?;
-                registry.0.insert(PackageName::new(name), version.to_owned());
+                registry.add_locked(name, version);
             }
         }
     }

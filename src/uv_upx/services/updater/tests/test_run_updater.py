@@ -133,6 +133,26 @@ def test_ctrl_c_restores_the_files(
     assert uv_lock.read_text() == LOCK_BEFORE
 
 
+def test_package_locked_at_two_versions_is_left_alone(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    forked = """    "numpy>=1.26; python_version < '3.11'",
+    "numpy>=2.0; python_version >= '3.11'",
+"""
+    pyproject, _ = _project(tmp_path)
+    before = PYPROJECT.replace("    # HTTP client\n", forked + "    # HTTP client\n")
+    _ = pyproject.write_text(before)
+    numpy_lock = "".join(f'\n[[package]]\nname = "numpy"\nversion = "{version}"\n' for version in ("1.26.4", "2.3.5"))
+    _ = FakeUv(lock_after_upgrade=LOCK_AFTER + numpy_lock).install(monkeypatch)
+
+    run_updater(project_root_path=tmp_path, options=UpdaterOptions())
+
+    assert pyproject.read_text() == before.replace("httpx>=0.24.0", "httpx>=0.28.1")
+    assert "numpy is locked at several versions (1.26.4, 2.3.5)" in caplog.text
+
+
 def test_cli_keep_unconstrained(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     pyproject = tmp_path / "pyproject.toml"
     _ = pyproject.write_text(PYPROJECT.replace('"httpx>=0.24.0"', '"httpx"'))

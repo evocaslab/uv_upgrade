@@ -20,13 +20,26 @@ pub struct DependencyUpdateOptions {
 ///
 /// A dependency without a version constraint gets `>=<locked version>`, unless `options.keep_unconstrained` is set.
 /// Returns the change, or `None` when nothing changed (also when the package is not in the registry: an error is
-/// logged).
+/// logged). A package locked at several versions is left alone: which of them belongs to this line is not known here.
 #[must_use]
 pub fn update_dependency(
     dependencies_registry: &DependenciesRegistry,
     parsed: &mut DependencyParsed,
     options: DependencyUpdateOptions,
 ) -> Option<ChangesItem> {
+    let forked_versions = dependencies_registry.forked_versions(&parsed.package_name);
+    if !forked_versions.is_empty() {
+        logging::warning(
+            LOGGER,
+            &format!(
+                "{} is locked at several versions ({}): left as it is.",
+                parsed.package_name,
+                forked_versions.join(", ")
+            ),
+        );
+        return None;
+    }
+
     let Some(version_new) = dependencies_registry.get(&parsed.package_name) else {
         logging::error(
             LOGGER,
