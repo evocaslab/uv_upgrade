@@ -129,4 +129,4 @@ def test_cli_dry_run(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) ->
 
     assert result.exit_code == 0, result.output
     assert pyproject.read_text() == PYPROJECT
-    assert fake.commands == [UPGRADE, SYNC_FROZEN]
+    assert fake.commands == [UPGRADE]
