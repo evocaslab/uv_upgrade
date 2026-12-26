@@ -62,6 +62,8 @@ accept:
     test: test_failed_sync_rolls_back
   - gwt: Given uv lock fails, when the upgrade runs, then the files are rolled back.
     test: test_failed_lock_rolls_back
+  - gwt: Given the user presses Ctrl-C while uv runs, when the upgrade stops, then the files are restored.
+    test: test_ctrl_c_restores_the_files
 proof:
   cmd: uv run pytest
 ```

@@ -89,6 +89,11 @@ def _apply_updates(
     """
     logger = logging.getLogger(__name__)
 
+    if options.profile is UpgradeProfile.WITH_PINNED:
+        change_pinned_constraints(
+            collected_top_level_dependencies=collected_top_level_dependencies,
+        )
+
     _update_lock_file_with_fallback(
         project_root_path=project_root_path,
         collected_top_level_dependencies=collected_top_level_dependencies,
@@ -161,11 +166,6 @@ def run_updater(
         preserve_original_package_names=options.preserve_original_package_names,
     )
 
-    if options.profile is UpgradeProfile.WITH_PINNED:
-        change_pinned_constraints(
-            collected_top_level_dependencies=collected_top_level_dependencies,
-        )
-
     report = RunReport(project_root_path=project_root_path, json_output=options.json_output)
     is_updated = False
 
@@ -184,6 +184,10 @@ def run_updater(
         is_rollback_needed = True
         rollback_message = msg
         report.error = str(e)
+    # Ctrl-C is no `Exception`: restore the files, then stop as the user asked.
+    except BaseException:
+        _final_rollback(rollback_data, options, "Interrupted. Rolled back to previous state.", report)
+        raise
     else:
         if not is_updated:
             msg = "No important changes detected. Rolling back to previous state."

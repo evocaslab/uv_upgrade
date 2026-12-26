@@ -1,15 +1,15 @@
 from typing import TYPE_CHECKING
 
+import pytest
 from typer.testing import CliRunner
 
 from uv_upx.cli.main import app
 from uv_upx.services.updater import UpdaterOptions, run_updater
+from uv_upx.services.upgrade_profile import UpgradeProfile
 from uv_upx.tests.fake_uv import FakeUv
 
 if TYPE_CHECKING:
     import pathlib
-
-    import pytest
 
 PYPROJECT = """[project]
 name = "demo"
@@ -105,6 +105,31 @@ def test_failed_lock_rolls_back(tmp_path: pathlib.Path, monkeypatch: pytest.Monk
     run_updater(project_root_path=tmp_path, options=UpdaterOptions(no_sync=True))
 
     assert pyproject.read_text() == PYPROJECT
+    assert uv_lock.read_text() == LOCK_BEFORE
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+@pytest.mark.parametrize("stop_at", [UPGRADE, SYNC])
+def test_ctrl_c_restores_the_files(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    stop_at: list[str],
+    *,
+    dry_run: bool,
+) -> None:
+    if dry_run and stop_at == SYNC:
+        stop_at = SYNC_FROZEN
+    pyproject, uv_lock = _project(tmp_path)
+    _ = pyproject.write_text(PYPROJECT.replace(">=0.24.0", "==0.24.0"))
+    _ = FakeUv(lock_after_upgrade=LOCK_AFTER, interrupt_at=stop_at).install(monkeypatch)
+
+    with pytest.raises(KeyboardInterrupt):
+        run_updater(
+            project_root_path=tmp_path,
+            options=UpdaterOptions(dry_run=dry_run, profile=UpgradeProfile.WITH_PINNED),
+        )
+
+    assert pyproject.read_text() == PYPROJECT.replace(">=0.24.0", "==0.24.0")
     assert uv_lock.read_text() == LOCK_BEFORE
 
 
