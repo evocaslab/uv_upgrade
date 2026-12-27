@@ -5,8 +5,16 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ## [Unreleased]
 
+### Changed
+
+- A failed update or rollback exits with code 1. Before, it exited with 0, so a script or a CI job took it for a
+  success.
+
 ### Fixed
 
+- A dry run or a rollback leaves the line ends of the files as they were. Before, CRLF became LF on Linux and macOS,
+  and LF became CRLF on Windows.
+- A write that fails or is interrupted leaves the old file: each file is written beside itself and then renamed.
 - `--dry-run` no longer runs `uv sync`: it neither creates nor changes `.venv`. In a fresh clone it installed every
   dependency before, although it says that no changes were made. The JSON result lists no `uv sync` step then.
 - Ctrl-C during an upgrade restores `pyproject.toml` and `uv.lock`. Before, they stayed changed, even with `--dry-run`,

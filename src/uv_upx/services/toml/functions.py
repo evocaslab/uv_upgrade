@@ -1,3 +1,5 @@
+import contextlib
+import stat
 from typing import TYPE_CHECKING
 
 import tomlkit
@@ -14,7 +16,8 @@ def toml_parse(content: str) -> TOMLDocument:
 
 
 def toml_load(path: Path) -> TOMLDocument:
-    return toml_parse(path.read_text(encoding="utf-8"))
+    # Bytes, not text: the line ends of the file stay as they are, also after a rollback.
+    return toml_parse(path.read_bytes().decode("utf-8"))
 
 
 def toml_dumps(data: TOMLDocument) -> str:
@@ -22,5 +25,14 @@ def toml_dumps(data: TOMLDocument) -> str:
 
 
 def toml_save(path: Path, data: TOMLDocument) -> None:
-    text = toml_dumps(data)
-    _ = path.write_text(text, encoding="utf-8")
+    """Replace the file in one step: a failed or interrupted write leaves the old file."""
+    # A link stays a link: the file it names is replaced.
+    target = path.resolve()
+    temporary = target.with_name(f"{target.name}.uv-upx-tmp")
+    try:
+        _ = temporary.write_bytes(toml_dumps(data).encode("utf-8"))
+        with contextlib.suppress(FileNotFoundError):
+            temporary.chmod(stat.S_IMODE(target.stat().st_mode))
+        _ = temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)

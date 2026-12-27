@@ -137,8 +137,11 @@ def run_updater(
     project_root_path: pathlib.Path,
     #
     options: UpdaterOptions,
-) -> None:
-    """Orchestrates dependency updates with rollback on failure."""
+) -> bool:
+    """Orchestrates dependency updates with rollback on failure.
+
+    Return `False`, if the update or the rollback failed.
+    """
     logger = logging.getLogger(__name__)
 
     uv_lock_path = get_and_check_path_to_uv_lock(project_root_path)
@@ -204,6 +207,8 @@ def run_updater(
 
     if options.json_output:
         _print_report(report, options, is_updated=is_updated)
+
+    return report.error is None
 
 
 def _final_rollback(
