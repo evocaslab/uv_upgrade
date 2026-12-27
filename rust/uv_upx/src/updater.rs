@@ -50,6 +50,11 @@ pub struct UpdaterOptions {
 }
 
 impl UpdaterOptions {
+    /// Whether a rollback leaves the environment alone: a dry run never synced, so it is still as it was.
+    const fn rollback_without_sync(self) -> bool {
+        self.no_sync || self.dry_run
+    }
+
     const fn update_options(self) -> DependencyUpdateOptions {
         DependencyUpdateOptions {
             profile: self.profile,
@@ -95,7 +100,7 @@ fn update_lock_file_with_fallback(
         Err(Error::NonEmptyLocalSegments) => {
             // Workaround for dependencies with local segments.
             logging::error(LOGGER_RUN, &LOCAL_SEGMENTS_MESSAGE);
-            rollback_updater(rollback_data, options.no_sync, report)?;
+            rollback_updater(rollback_data, options.rollback_without_sync(), report)?;
             change_pinned_constraints(collected, true)?;
             update_lock_file(project_root_path, report)
         }
@@ -277,7 +282,7 @@ pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<
     }
 
     if let Some(message) = rollback_message {
-        match rollback_updater(&rollback_data, options.no_sync, &mut report) {
+        match rollback_updater(&rollback_data, options.rollback_without_sync(), &mut report) {
             Ok(()) => {
                 report.rolled_back = true;
                 logging::info(LOGGER_RUN, &message);

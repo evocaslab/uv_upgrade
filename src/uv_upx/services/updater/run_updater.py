@@ -56,7 +56,7 @@ def _update_lock_file_with_fallback(
             rollback_updater(
                 rollback_data=rollback_data,
                 #
-                no_sync=options.no_sync,
+                no_sync=options.no_sync or options.dry_run,
                 #
                 report=report,
             )
@@ -218,8 +218,8 @@ def _final_rollback(
     try:
         rollback_updater(
             rollback_data=rollback_data,
-            #
-            no_sync=options.no_sync,
+            # A dry run never synced, so the environment is still as it was.
+            no_sync=options.no_sync or options.dry_run,
             #
             report=report,
         )

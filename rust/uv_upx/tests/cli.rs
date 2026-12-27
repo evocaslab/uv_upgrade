@@ -115,7 +115,8 @@ mod with_fake_uv {
         assert!(output.status.success());
         assert_eq!(read(&dir.path().join("pyproject.toml")), PYPROJECT);
         assert_eq!(read(&dir.path().join("uv.lock")), LOCK_BEFORE);
-        assert_eq!(fake.commands(), vec![UPGRADE, SYNC_FROZEN]);
+        // No `uv sync`: a dry run neither creates nor changes the environment.
+        assert_eq!(fake.commands(), vec![UPGRADE]);
         let logs = log_lines(&stderr(&output));
         assert_eq!(
             logs.last().unwrap(),
@@ -202,7 +203,8 @@ mod with_fake_uv {
 
         assert!(output.status.success(), "{}", stderr(&output));
         assert_eq!(read(&dir.path().join("pyproject.toml")), PYPROJECT);
-        assert_eq!(fake.commands(), vec![UPGRADE, SYNC_FROZEN]);
+        // No `uv sync`: a dry run neither creates nor changes the environment.
+        assert_eq!(fake.commands(), vec![UPGRADE]);
     }
 
     #[test]

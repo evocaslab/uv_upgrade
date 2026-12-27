@@ -128,8 +128,11 @@ dependencies = [
 
 If something goes wrong, it rolls back the changes to the `pyproject.toml` and `uv.lock` files.
 
-Ctrl-C does the same, then stops with a non-zero exit code. Without `--no-sync` the environment is synced back too; a
-second Ctrl-C skips that, the files are already restored.
+`--dry-run` restores the same files at the end. It runs `uv lock --upgrade` but never `uv sync`, so `.venv` is not
+created or changed.
+
+Ctrl-C does the same, then stops with a non-zero exit code. Without `--no-sync` or `--dry-run` the environment is synced
+back too; a second Ctrl-C skips that, the files are already restored.
 
 ## Rollback on no-changes
 
