@@ -75,6 +75,22 @@ def test_dry_run_restores_files(tmp_path: pathlib.Path, monkeypatch: pytest.Monk
     assert fake.commands == [UPGRADE]
 
 
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+@pytest.mark.parametrize(("dry_run", "sync_fails"), [(True, False), (False, True)])
+def test_restored_files_keep_their_line_ends(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, *, newline: str, dry_run: bool, sync_fails: bool
+) -> None:
+    pyproject, uv_lock = tmp_path / "pyproject.toml", tmp_path / "uv.lock"
+    _ = pyproject.write_text(PYPROJECT, newline=newline)
+    _ = uv_lock.write_text(LOCK_BEFORE, newline=newline)
+    before = pyproject.read_bytes(), uv_lock.read_bytes()
+    _ = FakeUv(lock_after_upgrade=LOCK_AFTER, sync_fails=sync_fails).install(monkeypatch)
+
+    _ = run_updater(project_root_path=tmp_path, options=UpdaterOptions(dry_run=dry_run))
+
+    assert (pyproject.read_bytes(), uv_lock.read_bytes()) == before
+
+
 def test_nothing_to_upgrade_restores_lock(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     lock_up_to_date = LOCK_BEFORE + "\n# re-resolved\n"
     pyproject, uv_lock = _project(tmp_path)

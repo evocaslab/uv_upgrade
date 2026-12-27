@@ -114,32 +114,13 @@ pub fn read_text(path: &std::path::Path) -> Result<String> {
     })
 }
 
-fn replace_file(path: &std::path::Path, text: &str) -> std::io::Result<()> {
-    // A link stays a link: the file it names is replaced.
-    let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let mut temporary = target.clone().into_os_string();
-    temporary.push(".uv-upx-tmp");
-    let temporary = std::path::PathBuf::from(temporary);
-    let written = std::fs::write(&temporary, text)
-        .and_then(|()| match std::fs::metadata(&target) {
-            Ok(metadata) => std::fs::set_permissions(&temporary, metadata.permissions()),
-            Err(_) => Ok(()),
-        })
-        .and_then(|()| std::fs::rename(&temporary, &target));
-    if written.is_err() {
-        // The first error is the one to report; the temporary file may not exist.
-        let _ = std::fs::remove_file(&temporary);
-    }
-    written
-}
-
-/// Replace a text file in one step, with the path in the error: a failed or interrupted write leaves the old file.
+/// Write a text file with [`replace_file`](crate::replace_file::replace_file), with the path in the error.
 ///
 /// # Errors
 ///
 /// `Error::Io` when the file cannot be written.
 pub fn write_text(path: &std::path::Path, text: &str) -> Result<()> {
-    replace_file(path, text).map_err(|source| Error::Io {
+    crate::replace_file::replace_file(path, text).map_err(|source| Error::Io {
         action: "Failed to write",
         path: path.to_path_buf(),
         source,

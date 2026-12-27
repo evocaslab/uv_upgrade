@@ -55,8 +55,8 @@ Same on both sides:
 
 - the resulting `pyproject.toml` files and `uv.lock` (byte for byte, comments and formatting kept);
 - stdout, and the log lines on stderr (`name - LEVEL - message`, the Python logger names kept);
-- exit codes: 0 after a success and after a rolled-back failure (as the Python version does), 1 for an error before
-  the update (missing `uv.lock`, invalid dependency string), 2 for a usage error;
+- exit codes: 0 after a success, 1 after a rolled-back failure and for an error before the update (missing `uv.lock`,
+  invalid dependency string), 2 for a usage error;
 - the sequence of `uv` calls (`uv lock --upgrade`, `uv sync --all-groups --all-extras --all-packages`, `--frozen`).
 
 Known differences (intended):
@@ -134,7 +134,5 @@ suites.
 - `helpers collect-top-level-dependencies-from-project` prints nothing without `--only-special-cases` in both
   implementations (the Python `filter_dependencies` yields only inside that branch); kept for parity, worth fixing in
   both.
-- A failed `uv lock`/`uv sync` is rolled back and still exits 0 (both implementations); a non-zero exit would be
-  more useful in scripts. Decide at the switch-over (it is a behaviour change).
 - `--install-completion` writes where Typer does (`~/.bash_completions/<name>.sh` + `~/.bashrc`, `~/.zfunc/_<name>`,
   fish completions dir); PowerShell/elvish print the script with `--show-completion` only.
