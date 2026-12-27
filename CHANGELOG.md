@@ -5,25 +5,7 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ## [Unreleased]
 
-### Changed
-
-- A failed update or rollback exits with code 1. Before, it exited with 0, so a script or a CI job took it for a
-  success.
-
-### Fixed
-
-- A dry run or a rollback leaves the line ends of the files as they were. Before, CRLF became LF on Linux and macOS,
-  and LF became CRLF on Windows.
-- A write that fails or is interrupted leaves the old file: each file is written beside itself and then renamed.
-- A read-only file is not replaced: the run says which file and exits 1.
-- `--dry-run` no longer runs `uv sync`: it neither creates nor changes `.venv`. In a fresh clone it installed every
-  dependency before, although it says that no changes were made. The JSON result lists no `uv sync` step then.
-- Ctrl-C during an upgrade restores `pyproject.toml` and `uv.lock`. Before, they stayed changed, even with `--dry-run`,
-  and `--profile with_pinned` left every `==` as `>=`.
-- A package that `uv.lock` holds at two versions (one per Python version, say) is left as it is, with a warning. Before,
-  every line of it got the same version, and the upgrade could fail or drop the older Python.
-
-## [0.6.0] - 2026-12-23
+## [0.6.0] - 2026-12-27
 
 ### Added
 
@@ -33,6 +15,8 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ### Changed
 
+- A failed update or rollback exits with code 1. Before, it exited with 0, so a script or a CI job took it for a
+  success.
 - README: a light and dark banner with the project's mark, built from `brand/`.
 - README: a maturity line and a docs map with links to the decision records and the security policy.
 - Git history rewritten on 2026-11-28 to replace a personal commit e-mail: every commit SHA changed, and the tags
@@ -48,6 +32,18 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ### Fixed
 
+- A dry run or a rollback leaves the line ends of the files as they were. Before, CRLF became LF on Linux and macOS,
+  and LF became CRLF on Windows.
+- A write that fails or is interrupted leaves the old file: each file is written beside itself and then renamed. The
+  owner and the mode stay. Where the system refuses the rename (a file mounted on its own into a container, say), the
+  file is written in place, with a warning, and the old content is put back if that write fails.
+- A read-only file is not replaced: the run says which file and exits 1.
+- `--dry-run` no longer runs `uv sync`: it neither creates nor changes `.venv`. In a fresh clone it installed every
+  dependency before, although it says that no changes were made. The JSON result lists no `uv sync` step then.
+- Ctrl-C during an upgrade restores `pyproject.toml` and `uv.lock`. Before, they stayed changed, even with `--dry-run`,
+  and `--profile with_pinned` left every `==` as `>=`.
+- A package that `uv.lock` holds at two versions (one per Python version, say) is left as it is, with a warning. Before,
+  every line of it got the same version, and the upgrade could fail or drop the older Python.
 - A constraint equal to the locked version by its numbers (`>=1.0` with `1.0.0` locked) is no longer rewritten.
 
 ## [0.5.0] - 2026-10-25
@@ -70,5 +66,6 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 See the git history.
 
-[Unreleased]: https://github.com/evocaslab/uv_upgrade/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/evocaslab/uv_upgrade/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/evocaslab/uv_upgrade/releases/tag/v0.6.0
 [0.5.0]: https://github.com/evocaslab/uv_upgrade/releases/tag/v0.5.0
