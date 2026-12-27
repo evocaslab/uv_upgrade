@@ -205,6 +205,19 @@ fn upgrade_no_sync_dry_run_verbose() {
 }
 
 #[test]
+fn upgrade_package_locked_at_two_versions() {
+    let numpy =
+        "\n[[package]]\nname = \"numpy\"\nversion = \"1.26.4\"\n\n[[package]]\nname = \"numpy\"\nversion = \"2.3.5\"\n";
+    let fake = FakeUv::new(&format!("{}{numpy}", lock_after()));
+    let fixture = simple_fixture(&PYPROJECT.replace(
+        "    # HTTP client\n",
+        "    \"numpy>=1.26; python_version < '3.11'\",\n    \"numpy>=2.0; python_version >= '3.11'\",\n",
+    ));
+    assert_parity(Bin::Short, &[], &fixture, &fake);
+    assert_parity(Bin::Short, &["--profile", "with_pinned"], &fixture, &fake);
+}
+
+#[test]
 fn upgrade_nothing_to_do() {
     let fake = FakeUv::new(&format!("{LOCK_BEFORE}\n# re-resolved\n"));
     assert_parity(Bin::Short, &["--no-sync"], &simple_fixture(PYPROJECT), &fake);

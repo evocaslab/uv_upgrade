@@ -1,15 +1,15 @@
 from typing import TYPE_CHECKING
 
+import pytest
 from typer.testing import CliRunner
 
 from uv_upx.cli.main import app
 from uv_upx.services.updater import UpdaterOptions, run_updater
+from uv_upx.services.upgrade_profile import UpgradeProfile
 from uv_upx.tests.fake_uv import FakeUv
 
 if TYPE_CHECKING:
     import pathlib
-
-    import pytest
 
 PYPROJECT = """[project]
 name = "demo"
@@ -106,6 +106,48 @@ def test_failed_lock_rolls_back(tmp_path: pathlib.Path, monkeypatch: pytest.Monk
 
     assert pyproject.read_text() == PYPROJECT
     assert uv_lock.read_text() == LOCK_BEFORE
+
+
+@pytest.mark.parametrize(("stop_at", "dry_run"), [(UPGRADE, False), (UPGRADE, True), (SYNC, False)])
+def test_ctrl_c_restores_the_files(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    stop_at: list[str],
+    *,
+    dry_run: bool,
+) -> None:
+    pyproject, uv_lock = _project(tmp_path)
+    _ = pyproject.write_text(PYPROJECT.replace(">=0.24.0", "==0.24.0"))
+    _ = FakeUv(lock_after_upgrade=LOCK_AFTER, interrupt_at=stop_at).install(monkeypatch)
+
+    with pytest.raises(KeyboardInterrupt):
+        run_updater(
+            project_root_path=tmp_path,
+            options=UpdaterOptions(dry_run=dry_run, profile=UpgradeProfile.WITH_PINNED),
+        )
+
+    assert pyproject.read_text() == PYPROJECT.replace(">=0.24.0", "==0.24.0")
+    assert uv_lock.read_text() == LOCK_BEFORE
+
+
+def test_package_locked_at_two_versions_is_left_alone(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    forked = """    "numpy>=1.26; python_version < '3.11'",
+    "numpy>=2.0; python_version >= '3.11'",
+"""
+    pyproject, _ = _project(tmp_path)
+    before = PYPROJECT.replace("    # HTTP client\n", forked + "    # HTTP client\n")
+    _ = pyproject.write_text(before)
+    numpy_lock = "".join(f'\n[[package]]\nname = "numpy"\nversion = "{version}"\n' for version in ("1.26.4", "2.3.5"))
+    _ = FakeUv(lock_after_upgrade=LOCK_AFTER + numpy_lock).install(monkeypatch)
+
+    run_updater(project_root_path=tmp_path, options=UpdaterOptions())
+
+    assert pyproject.read_text() == before.replace("httpx>=0.24.0", "httpx>=0.28.1")
+    assert "numpy is locked at several versions (1.26.4, 2.3.5)" in caplog.text
 
 
 def test_cli_keep_unconstrained(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
