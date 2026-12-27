@@ -41,7 +41,7 @@ def test_json_result_golden(
 
     result = CliRunner().invoke(app, ["upgrade", "run", "--json", "--project", str(tmp_path), *flags])
 
-    assert result.exit_code == 0
+    assert result.exit_code == int(sync_fails)
     assert result.stdout == (GOLDEN / golden).read_text()
 
 
