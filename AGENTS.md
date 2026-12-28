@@ -69,8 +69,10 @@ commands, flags, log lines and file edits).
 - T0 commit: the `prek` commit hooks, through `hq repos-commit` where the HQ CLI is installed (limit 15 s, stopped at
   30 s; a plain `git commit` has no limit); run `hq repos-prepare <worktree>` before the first commit. T1 push: the
   `pre-push` hooks, advisory. T2 landing: a pull request with the
-  required check `gate`. T3 after merge: `ci.yml` and `dev-flow.yml` on `main`. T4 nightly: `nightly.yml`
-  (`just q-check` and `just q-secrets` on `main`). A red T3 or T4 blocks a deploy and a release tag, never a landing.
+  required check `gate`. T3 after merge: `ci.yml` and `dev-flow.yml` on `main` (Linux, Windows). T4 nightly: `nightly.yml`
+  (`just q-check` and `just q-secrets` on `main`) and `nightly-macos.yml` (the macOS tests, which run on no pull request
+  or `main` push; `release.yml` runs them again before publishing). A red T3 or T4 blocks a deploy and a release tag,
+  never a landing.
 - A refusal at commit or landing is fixed at its cause on the branch, then run again. Never `--no-verify` or `SKIP=`,
   never a hand-written push to main; a weakened gate needs a `Gate-change:` line.
 - WIP is committed and pushed to the work branch too. An unlanded or WIP branch merges `origin/main` first, then
