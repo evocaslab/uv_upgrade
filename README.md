@@ -15,6 +15,8 @@
 
 <!-- dossier:readme-badges:end -->
 
+[![PyPI version](https://img.shields.io/pypi/v/uv-upx)](https://pypi.org/project/uv-upx/)
+
 Upgrade the dependency constraints in the `pyproject.toml` files of a uv project or workspace to the versions `uv`
 locks.
 
