@@ -9,10 +9,11 @@
 <!-- markdownlint-enable MD033 -->
 <!-- brand:end -->
 
-[![CI](https://github.com/evocaslab/uv_upgrade/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/uv_upgrade/actions/workflows/ci.yml)
-[![PyPI version](https://img.shields.io/pypi/v/uv-upx)](https://pypi.org/project/uv-upx/)
-[![Python versions](https://img.shields.io/pypi/pyversions/uv-upx)](https://pypi.org/project/uv-upx/)
-[![License](https://img.shields.io/pypi/l/uv-upx)](LICENSE.txt)
+<!-- dossier:readme-badges:start -->
+
+[![CI](https://github.com/evocaslab/uv_upgrade/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/uv_upgrade/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/tag/evocaslab/uv_upgrade?sort=semver&label=release)](https://github.com/evocaslab/uv_upgrade/tags) [![License](https://img.shields.io/github/license/evocaslab/uv_upgrade)](https://github.com/evocaslab/uv_upgrade/blob/HEAD/LICENSE.txt) ![Python 3.14.2+](https://img.shields.io/badge/python-3.14.2%2B-blue) ![MSRV 1.88](https://img.shields.io/badge/MSRV-1.88-blue)
+
+<!-- dossier:readme-badges:end -->
 
 Upgrade the dependency constraints in the `pyproject.toml` files of a uv project or workspace to the versions `uv`
 locks.
