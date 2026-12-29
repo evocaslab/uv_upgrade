@@ -1,6 +1,6 @@
 name: Release
 
-# A tag `vX.Y.Z` builds, publishes to PyPI (trusted publishing) and creates the GitHub release.
+# A tag `vX.Y.Z` builds, tests on macOS, publishes to PyPI (trusted publishing) and creates the GitHub release.
 on:
   push:
     tags: ["v*"]
@@ -30,8 +30,15 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  # The macOS tests are not on pull requests or main: nothing is published until they pass on the tagged commit. No
+  # macOS runner: `gh run rerun <run-id> --failed`.
+  macos:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/nightly-macos.yml
+
   publish:
-    needs: build
+    needs: [build, macos]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release

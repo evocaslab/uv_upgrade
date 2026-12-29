@@ -15,6 +15,11 @@ on:
         description: A branch to merge into `ref` before the gate, as a pull request run does (empty means none).
         type: string
         required: false
+      macos:
+        description: Run the macOS jobs instead of the gate, Windows and Linux ones (nightly-macos.yml sets it).
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -26,6 +31,7 @@ concurrency:
 jobs:
   gate:
     # Hooks, tests and both type checkers.
+    if: ${{ !inputs.macos }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -65,11 +71,12 @@ jobs:
       - run: uv run mypy src
 
   test:
-    # The tool runs uv subprocesses: test on the other platforms too.
+    # The tool runs uv subprocesses: test on the other platforms too. macOS runs nightly and before a release, not
+    # here: GitHub often gives no macOS runner, and that turned pull requests and main red.
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: ${{ fromJSON(inputs.macos && '["macos-latest"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -96,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(inputs.macos && '["macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # a cold Rust build on macOS
     steps:

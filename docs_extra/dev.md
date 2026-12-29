@@ -141,14 +141,20 @@ uv tool install --editable .
 
 ## Release (tag-triggered)
 
-Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: it checks the tag against the version, runs the tests,
-builds, publishes to PyPI with trusted publishing (no token; job `environment: release`) and creates the GitHub
-release from the changelog section. There are no local PyPI credentials: do not run `uv publish`.
+Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: it checks the tag against the version, runs the tests
+(on Linux, and the macOS jobs of `nightly-macos.yml`), builds, publishes to PyPI with trusted publishing (no token; job
+`environment: release`) and creates the GitHub release from the changelog section. There are no local PyPI
+credentials: do not run `uv publish`.
+
+macOS is tested nightly (`nightly-macos.yml`) and before publishing, not on pull requests or `main`. By hand:
+`gh workflow run nightly-macos.yml -R evocaslab/uv_upgrade`. GitHub sometimes gives no macOS runner: the job shows as
+cancelled, `verdict` says "NOT RUN", and nothing is published; rerun it with
+`gh run rerun <run-id> -R evocaslab/uv_upgrade --failed`.
 
 1. Update dependencies (see above), land the user-visible changes with their `CHANGELOG.md` lines under `Unreleased`.
 2. `uv version --bump minor` (or `patch`), `just dev-sync`; rename `Unreleased` to `[X.Y.Z] - date` in
    `CHANGELOG.md`, add a fresh `Unreleased` and the compare links; `just q-check`; commit and push to `main`.
-3. Wait for green CI on `main` (and the last `nightly` run), then `just release`.
+3. Wait for green CI on `main` (and the last `nightly` and `nightly-macos` runs), then `just release`.
 4. Watch `gh run list -R evocaslab/uv_upgrade --workflow release.yml`; check <https://pypi.org/project/uv-upx>.
 
 One-time setup (PyPI, by the maintainer): trusted publisher for project `uv-upx`: owner `evocaslab`, repository
