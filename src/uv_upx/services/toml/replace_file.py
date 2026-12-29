@@ -12,6 +12,13 @@ if TYPE_CHECKING:
 RENAME_REFUSED = frozenset({errno.EACCES, errno.EBUSY, errno.EPERM, errno.EROFS, errno.EXDEV})
 """The system does not allow the step at all: a mount point, a protected folder, an owner we may not set."""
 
+_WRITTEN_IN_PLACE = " ".join(
+    (
+        "%s cannot be replaced in one step (it may be mounted as a single file, or its folder or owner is protected),",
+        "so it is written in place. Do not stop the run while it writes.",
+    )
+)
+
 
 def replace_file(path: Path, content: bytes) -> None:
     """Replace the file in one step, or write it in place (with a warning) where a rename is refused."""
@@ -35,11 +42,7 @@ def replace_file(path: Path, content: bytes) -> None:
     except OSError as e:
         if e.errno not in RENAME_REFUSED:
             raise
-        logging.getLogger(__name__).warning(
-            "%s cannot be replaced in one step (it may be mounted as a single file, or its folder or owner is "
-            "protected), so it is written in place. Do not stop the run while it writes.",
-            path,
-        )
+        logging.getLogger(__name__).warning(_WRITTEN_IN_PLACE, path)
         _write_in_place(target, content, old_content=old_content)
 
 
