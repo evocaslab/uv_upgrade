@@ -143,8 +143,8 @@ and the output of `uv` go to stderr. It does not work with `--interactive`.
 - `uv_steps`: the `uv` commands in order. `rolled_back`: the files were restored.
 - `error`: the first failure, else `null`.
 
-A failed update or rollback still exits with code 0, as without `--json`: read `status`. An error before the update
-starts (no `uv.lock`, invalid TOML) exits non-zero and prints no JSON.
+A failed update or rollback exits with code 1, with or without `--json`; `status` is `failed`. An error before the
+update starts (no `uv.lock`, invalid TOML) exits non-zero and prints no JSON.
 
 ## Get help
 

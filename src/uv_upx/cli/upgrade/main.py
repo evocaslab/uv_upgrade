@@ -118,7 +118,7 @@ def run(  # noqa: PLR0913  # Typer maps each CLI option to its own parameter, th
         msg = "--json cannot be used with --interactive."
         raise typer.BadParameter(msg)
 
-    run_updater(
+    succeeded = run_updater(
         project_root_path=normalize_and_check_path_to_project_root(project_root_path),
         options=UpdaterOptions(
             dry_run=dry_run,
@@ -137,3 +137,5 @@ def run(  # noqa: PLR0913  # Typer maps each CLI option to its own parameter, th
             profile=profile or UpgradeProfile.get_default(),
         ),
     )
+    if not succeeded:
+        raise typer.Exit(1)

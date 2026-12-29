@@ -7,6 +7,8 @@ from typing import Final
 _PACKAGE: Final = Path(__file__).parents[1]
 _RUN_UV: Final = "services/run_uv_related/"
 _TOML_WRITER: Final = "services/toml/functions.py"
+_FILE_REPLACER: Final = "services/toml/replace_file.py"
+_FILE_REPLACER_MODULE: Final = "uv_upx.services.toml.replace_file"
 
 
 def _sources() -> dict[str, ast.Module]:
@@ -24,9 +26,27 @@ def _imported(tree: ast.Module) -> set[str]:
     return names
 
 
+def _opens_for_writing(node: ast.AST) -> bool:
+    """`open(…, "w")` or `path.open("xb")`: any mode that can change the file."""
+    if not isinstance(node, ast.Call):
+        return False
+    if isinstance(node.func, ast.Attribute) and node.func.attr == "open":
+        modes = node.args[:1]
+    elif isinstance(node.func, ast.Name) and node.func.id == "open":
+        modes = node.args[1:2]
+    else:
+        return False
+    modes = [*modes, *(keyword.value for keyword in node.keywords if keyword.arg == "mode")]
+    return any(
+        isinstance(mode, ast.Constant) and isinstance(mode.value, str) and bool(set("wax+") & set(mode.value))
+        for mode in modes
+    )
+
+
 def _writes_files(tree: ast.Module) -> bool:
     return any(
-        isinstance(node, ast.Attribute) and node.attr in {"write_text", "write_bytes"} for node in ast.walk(tree)
+        (isinstance(node, ast.Attribute) and node.attr in {"write_text", "write_bytes"}) or _opens_for_writing(node)
+        for node in ast.walk(tree)
     )
 
 
@@ -40,4 +60,7 @@ def test_uv_is_only_run_through_run_uv_related() -> None:
 
 def test_files_are_only_written_by_the_toml_writer() -> None:
     """So nothing but a `pyproject.toml` rewrite can write: the lock file is uv's."""
-    assert [name for name, tree in _sources().items() if _writes_files(tree)] == [_TOML_WRITER]
+    sources = _sources()
+
+    assert [name for name, tree in sources.items() if _writes_files(tree)] == [_FILE_REPLACER]
+    assert [name for name, tree in sources.items() if _FILE_REPLACER_MODULE in _imported(tree)] == [_TOML_WRITER]

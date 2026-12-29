@@ -46,7 +46,7 @@ def test_upgrade_writes_pyproject_and_syncs(tmp_path: pathlib.Path, monkeypatch:
     pyproject, uv_lock = _project(tmp_path)
     fake = FakeUv(lock_after_upgrade=LOCK_AFTER).install(monkeypatch)
 
-    run_updater(project_root_path=tmp_path, options=UpdaterOptions())
+    _ = run_updater(project_root_path=tmp_path, options=UpdaterOptions())
 
     assert pyproject.read_text() == PYPROJECT.replace(">=0.24.0", ">=0.28.1")
     assert uv_lock.read_text() == LOCK_AFTER
@@ -57,7 +57,7 @@ def test_no_sync_relocks_without_sync(tmp_path: pathlib.Path, monkeypatch: pytes
     pyproject, _ = _project(tmp_path)
     fake = FakeUv(lock_after_upgrade=LOCK_AFTER).install(monkeypatch)
 
-    run_updater(project_root_path=tmp_path, options=UpdaterOptions(no_sync=True))
+    _ = run_updater(project_root_path=tmp_path, options=UpdaterOptions(no_sync=True))
 
     assert ">=0.28.1" in pyproject.read_text()
     assert fake.commands == [UPGRADE, ["uv", "lock"]]
@@ -67,7 +67,7 @@ def test_dry_run_restores_files(tmp_path: pathlib.Path, monkeypatch: pytest.Monk
     pyproject, uv_lock = _project(tmp_path)
     fake = FakeUv(lock_after_upgrade=LOCK_AFTER).install(monkeypatch)
 
-    run_updater(project_root_path=tmp_path, options=UpdaterOptions(dry_run=True))
+    _ = run_updater(project_root_path=tmp_path, options=UpdaterOptions(dry_run=True))
 
     assert pyproject.read_text() == PYPROJECT
     assert uv_lock.read_text() == LOCK_BEFORE
@@ -75,12 +75,28 @@ def test_dry_run_restores_files(tmp_path: pathlib.Path, monkeypatch: pytest.Monk
     assert fake.commands == [UPGRADE]
 
 
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+@pytest.mark.parametrize(("dry_run", "sync_fails"), [(True, False), (False, True)])
+def test_restored_files_keep_their_line_ends(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, *, newline: str, dry_run: bool, sync_fails: bool
+) -> None:
+    pyproject, uv_lock = tmp_path / "pyproject.toml", tmp_path / "uv.lock"
+    _ = pyproject.write_text(PYPROJECT, newline=newline)
+    _ = uv_lock.write_text(LOCK_BEFORE, newline=newline)
+    before = pyproject.read_bytes(), uv_lock.read_bytes()
+    _ = FakeUv(lock_after_upgrade=LOCK_AFTER, sync_fails=sync_fails).install(monkeypatch)
+
+    _ = run_updater(project_root_path=tmp_path, options=UpdaterOptions(dry_run=dry_run))
+
+    assert (pyproject.read_bytes(), uv_lock.read_bytes()) == before
+
+
 def test_nothing_to_upgrade_restores_lock(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     lock_up_to_date = LOCK_BEFORE + "\n# re-resolved\n"
     pyproject, uv_lock = _project(tmp_path)
     _ = FakeUv(lock_after_upgrade=lock_up_to_date).install(monkeypatch)
 
-    run_updater(project_root_path=tmp_path, options=UpdaterOptions(no_sync=True))
+    _ = run_updater(project_root_path=tmp_path, options=UpdaterOptions(no_sync=True))
 
     assert pyproject.read_text() == PYPROJECT
     assert uv_lock.read_text() == LOCK_BEFORE
@@ -90,7 +106,7 @@ def test_failed_sync_rolls_back(tmp_path: pathlib.Path, monkeypatch: pytest.Monk
     pyproject, uv_lock = _project(tmp_path)
     fake = FakeUv(lock_after_upgrade=LOCK_AFTER, sync_fails=True).install(monkeypatch)
 
-    run_updater(project_root_path=tmp_path, options=UpdaterOptions())
+    _ = run_updater(project_root_path=tmp_path, options=UpdaterOptions())
 
     assert pyproject.read_text() == PYPROJECT
     assert uv_lock.read_text() == LOCK_BEFORE
@@ -103,7 +119,7 @@ def test_failed_lock_rolls_back(tmp_path: pathlib.Path, monkeypatch: pytest.Monk
         monkeypatch,
     )
 
-    run_updater(project_root_path=tmp_path, options=UpdaterOptions(no_sync=True))
+    _ = run_updater(project_root_path=tmp_path, options=UpdaterOptions(no_sync=True))
 
     assert pyproject.read_text() == PYPROJECT
     assert uv_lock.read_text() == LOCK_BEFORE
@@ -122,7 +138,7 @@ def test_ctrl_c_restores_the_files(
     _ = FakeUv(lock_after_upgrade=LOCK_AFTER, interrupt_at=stop_at).install(monkeypatch)
 
     with pytest.raises(KeyboardInterrupt):
-        run_updater(
+        _ = run_updater(
             project_root_path=tmp_path,
             options=UpdaterOptions(dry_run=dry_run, profile=UpgradeProfile.WITH_PINNED),
         )
@@ -145,7 +161,7 @@ def test_package_locked_at_two_versions_is_left_alone(
     numpy_lock = "".join(f'\n[[package]]\nname = "numpy"\nversion = "{version}"\n' for version in ("1.26.4", "2.3.5"))
     _ = FakeUv(lock_after_upgrade=LOCK_AFTER + numpy_lock).install(monkeypatch)
 
-    run_updater(project_root_path=tmp_path, options=UpdaterOptions())
+    _ = run_updater(project_root_path=tmp_path, options=UpdaterOptions())
 
     assert pyproject.read_text() == before.replace("httpx>=0.24.0", "httpx>=0.28.1")
     assert "numpy is locked at several versions (1.26.4, 2.3.5)" in caplog.text

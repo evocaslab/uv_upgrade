@@ -47,7 +47,10 @@ impl PyProject {
     ///
     /// When the file cannot be written.
     pub fn save(&self) -> Result<()> {
-        write_text(&self.path, &self.doc.to_string())
+        write_text(
+            &self.path,
+            &with_line_ends_of(&self.original_text, &self.doc.to_string()),
+        )
     }
 
     /// Write the original text back to the file.
@@ -58,6 +61,24 @@ impl PyProject {
     pub fn restore(&self) -> Result<()> {
         write_text(&self.path, &self.original_text)
     }
+}
+
+/// `text` with the line ends of `original`, line by line: `toml_edit` writes every line end as LF. An upgrade changes
+/// strings only, so a line keeps its number.
+fn with_line_ends_of(original: &str, text: &str) -> String {
+    let crlf: Vec<bool> = original
+        .split_inclusive('\n')
+        .map(|line| line.ends_with("\r\n"))
+        .collect();
+    text.split_inclusive('\n')
+        .enumerate()
+        .map(|(index, line)| match line.strip_suffix('\n') {
+            Some(body) if crlf.get(index) == Some(&true) => {
+                format!("{}\r\n", body.strip_suffix('\r').unwrap_or(body))
+            }
+            _ => line.to_owned(),
+        })
+        .collect()
 }
 
 /// The `pyproject.toml` files that the patterns name: a matching file named `pyproject.toml`, or the `pyproject.toml`
@@ -109,4 +130,15 @@ pub fn get_all_pyprojects_by_project_root_path(project_root_path: &Path) -> Resu
         items.push(PyProject::load(path.clone())?);
     }
     Ok(items)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::with_line_ends_of;
+
+    #[test]
+    fn each_line_keeps_its_line_end() {
+        assert_eq!(with_line_ends_of("a\r\nb\nc\r\n", "A\nB\nC\n"), "A\r\nB\nC\r\n");
+        assert_eq!(with_line_ends_of("a\nb", "A\nB"), "A\nB");
+    }
 }

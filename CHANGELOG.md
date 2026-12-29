@@ -5,6 +5,20 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** a failed update or rollback exits with code 1. Before, it exited with 0, so a script or a CI job took it
+  for a success.
+
+### Fixed
+
+- A dry run or a rollback leaves the line ends of the files as they were. Before, CRLF became LF on Linux and macOS,
+  and LF became CRLF on Windows.
+- A write that fails or is interrupted leaves the old file: each file is written beside itself and then renamed. The
+  owner and the mode stay. Where the system refuses the rename (a file mounted on its own into a container, say), the
+  file is written in place, with a warning, and the old content is put back if that write fails.
+- A read-only file is not replaced: the run says which file and exits 1.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

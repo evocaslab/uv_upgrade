@@ -142,8 +142,8 @@ mod with_fake_uv {
         let fake = FakeUv::new(&lock_after()).sync_fails();
         let output = run(fake.apply(uv_upgrade().arg("--project").arg(dir.path())));
 
-        // Like the Python version: the failure is logged and rolled back, the exit code stays 0.
-        assert!(output.status.success());
+        // Like the Python version: the failure is logged and rolled back, and the exit code says so.
+        assert_eq!(output.status.code(), Some(1));
         assert_eq!(read(&dir.path().join("pyproject.toml")), PYPROJECT);
         assert_eq!(read(&dir.path().join("uv.lock")), LOCK_BEFORE);
         assert_eq!(fake.commands(), vec![UPGRADE, SYNC, SYNC_FROZEN]);
@@ -156,7 +156,7 @@ mod with_fake_uv {
         let fake = FakeUv::new(&lock_after()).lock_fails(1, "error: No solution found\n");
         let output = run(fake.apply(&mut upgrade_run(dir.path(), &["--no-sync"])));
 
-        assert!(output.status.success());
+        assert_eq!(output.status.code(), Some(1));
         assert_eq!(read(&dir.path().join("pyproject.toml")), PYPROJECT);
         assert_eq!(read(&dir.path().join("uv.lock")), LOCK_BEFORE);
         // uv's stderr is shown to the user.

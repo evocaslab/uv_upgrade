@@ -87,10 +87,11 @@ pub struct RunArgs {
 }
 
 impl RunArgs {
-    fn run(&self) -> Result<()> {
+    /// `false`: the upgrade failed and was rolled back.
+    fn run(&self) -> Result<bool> {
         if self.version {
             print_version();
-            return Ok(());
+            return Ok(true);
         }
         let project_root_path = normalize_and_check_path_to_project_root(self.project_root_path.as_deref())?;
         run_updater(
@@ -234,9 +235,11 @@ fn print_version() {
     println!("{APP_NAME} {VERSION}");
 }
 
-fn report(result: Result<()>) -> ExitCode {
+fn report(result: Result<bool>) -> ExitCode {
     match result {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(true) => ExitCode::SUCCESS,
+        // Logged and reported already.
+        Ok(false) => ExitCode::FAILURE,
         Err(error) => {
             eprintln!("Error: {error}");
             ExitCode::FAILURE
@@ -254,10 +257,10 @@ fn parse<T: Parser>(args: impl IntoIterator<Item = OsString>) -> std::result::Re
 
 fn handle_completion(flags: &CompletionFlags, command: &mut clap::Command) -> Option<ExitCode> {
     if flags.show_completion {
-        return Some(report(completion::show_completion(command)));
+        return Some(report(completion::show_completion(command).map(|()| true)));
     }
     if flags.install_completion {
-        return Some(report(completion::install_completion(command)));
+        return Some(report(completion::install_completion(command).map(|()| true)));
     }
     None
 }
@@ -289,7 +292,7 @@ pub fn main_full(args: impl IntoIterator<Item = OsString>) -> ExitCode {
         FullCommand::Helpers {
             command: HelpersCommand::CollectTopLevelDependenciesFromProject(args),
             ..
-        } => args.run(),
+        } => args.run().map(|()| true),
     })
 }
 

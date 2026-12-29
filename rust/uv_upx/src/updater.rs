@@ -218,13 +218,13 @@ fn apply_updates(
 /// Orchestrate the dependency update with a rollback on failure.
 ///
 /// Like the Python version, a failure after the start of the update (a failing `uv lock` or `uv sync`) is logged
-/// and rolled back, and the call still returns `Ok`.
+/// and rolled back, and the call returns `Ok(false)`.
 ///
 /// # Errors
 ///
 /// When the project cannot be read before the update starts: a missing `uv.lock` or `pyproject.toml`, invalid TOML,
 /// an invalid dependency string.
-pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<()> {
+pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<bool> {
     let uv_lock_path = get_and_check_path_to_uv_lock(project_root_path)?;
     let uv_lock_text = read_text(&uv_lock_path)?;
 
@@ -298,7 +298,7 @@ pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<
         report.status = run_status(&report, options, is_updated);
         print_report(&report)?;
     }
-    Ok(())
+    Ok(report.error.is_none())
 }
 
 const fn run_status(report: &RunReport, options: UpdaterOptions, is_updated: bool) -> RunStatus {
