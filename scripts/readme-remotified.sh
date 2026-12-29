@@ -12,10 +12,13 @@ repo_url="https://github.com/evocaslab/uv_upgrade"
 raw_url="https://raw.githubusercontent.com/evocaslab/uv_upgrade"
 
 build() {
-    local tag
+    local tag content
     tag="v$(uv version --short)"
     uv run mdremotifier --input README.md --output README.remotified.md \
         --url-prefix "${repo_url}/blob/${tag}/" --img-url-prefix "${raw_url}/${tag}/"
+    # The brand banner is HTML with absolute links to main, which mdremotifier leaves alone.
+    content="$(<README.remotified.md)"
+    printf '%s\n' "${content//"${raw_url}/main/"/${raw_url}/${tag}/}" >README.remotified.md
 }
 
 check() {
