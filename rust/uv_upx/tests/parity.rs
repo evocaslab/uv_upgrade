@@ -165,14 +165,14 @@ fn outcome(program: &Path, args: &[&str], fixture: &Fixture, fake: &FakeUv) -> O
     }
 }
 
-/// Run both implementations and compare.
-fn assert_parity(bin: Bin, args: &[&str], fixture: &Fixture, fake: &FakeUv) {
+/// Run both implementations and compare. The answer is the common outcome, `None` when skipped.
+fn assert_parity(bin: Bin, args: &[&str], fixture: &Fixture, fake: &FakeUv) -> Option<Outcome> {
     let Some(python) = python_bin(bin) else {
         eprintln!(
             "skipped: the Python CLI is not in {}/.venv (run `uv sync`)",
             repo_root().display()
         );
-        return;
+        return None;
     };
     let expected = outcome(&python, args, fixture, fake);
     let actual = outcome(&rust_bin(bin), args, fixture, fake);
@@ -182,6 +182,14 @@ fn assert_parity(bin: Bin, args: &[&str], fixture: &Fixture, fake: &FakeUv) {
         !expected.logs.is_empty() || !expected.stdout.is_empty(),
         "the scenario produced no output"
     );
+    Some(actual)
+}
+
+/// Like [`assert_parity`], for a run that must fail: exit code 1 from both.
+fn assert_parity_fails(args: &[&str], fixture: &Fixture, fake: &FakeUv) {
+    if let Some(actual) = assert_parity(Bin::Short, args, fixture, fake) {
+        assert_eq!(actual.exit_code, Some(1), "args: {args:?}");
+    }
 }
 
 #[test]
@@ -205,6 +213,19 @@ fn upgrade_no_sync_dry_run_verbose() {
 }
 
 #[test]
+fn upgrade_package_locked_at_two_versions() {
+    let numpy =
+        "\n[[package]]\nname = \"numpy\"\nversion = \"1.26.4\"\n\n[[package]]\nname = \"numpy\"\nversion = \"2.3.5\"\n";
+    let fake = FakeUv::new(&format!("{}{numpy}", lock_after()));
+    let fixture = simple_fixture(&PYPROJECT.replace(
+        "    # HTTP client\n",
+        "    \"numpy>=1.26; python_version < '3.11'\",\n    \"numpy>=2.0; python_version >= '3.11'\",\n",
+    ));
+    assert_parity(Bin::Short, &[], &fixture, &fake);
+    assert_parity(Bin::Short, &["--profile", "with_pinned"], &fixture, &fake);
+}
+
+#[test]
 fn upgrade_nothing_to_do() {
     let fake = FakeUv::new(&format!("{LOCK_BEFORE}\n# re-resolved\n"));
     assert_parity(Bin::Short, &["--no-sync"], &simple_fixture(PYPROJECT), &fake);
@@ -214,11 +235,34 @@ fn upgrade_nothing_to_do() {
 #[test]
 fn upgrade_failures_roll_back() {
     let fake = FakeUv::new(&lock_after()).sync_fails();
-    assert_parity(Bin::Short, &[], &simple_fixture(PYPROJECT), &fake);
+    assert_parity_fails(&[], &simple_fixture(PYPROJECT), &fake);
 
     let fake = FakeUv::new(&lock_after()).lock_fails(1, "error: No solution found\n");
-    assert_parity(Bin::Short, &["--no-sync"], &simple_fixture(PYPROJECT), &fake);
-    assert_parity(Bin::Short, &[], &simple_fixture(PYPROJECT), &fake);
+    assert_parity_fails(&["--no-sync"], &simple_fixture(PYPROJECT), &fake);
+    assert_parity_fails(&[], &simple_fixture(PYPROJECT), &fake);
+}
+
+#[test]
+fn upgrade_keeps_crlf_line_ends() {
+    let pyproject = PYPROJECT.replace('\n', "\r\n");
+    let fixture = simple_fixture(&pyproject);
+    let ok = FakeUv::new(&lock_after());
+    let failing = FakeUv::new(&lock_after()).sync_fails();
+    // An upgrade, a dry run and a rollback.
+    for (args, fake) in [(&["--no-sync"][..], &ok), (&["--dry-run"], &ok), (&[], &failing)] {
+        let Some(actual) = assert_parity(Bin::Short, args, &fixture, fake) else {
+            return;
+        };
+        let written = actual.files[0].1.as_deref().unwrap();
+        assert_eq!(
+            written.matches('\n').count(),
+            written.matches("\r\n").count(),
+            "args: {args:?}"
+        );
+        if args != ["--no-sync"] {
+            assert_eq!(written, pyproject, "args: {args:?}");
+        }
+    }
 }
 
 #[test]

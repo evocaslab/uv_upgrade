@@ -114,13 +114,13 @@ pub fn read_text(path: &std::path::Path) -> Result<String> {
     })
 }
 
-/// Write a text file with the path in the error.
+/// Write a text file with [`replace_file`](crate::replace_file::replace_file), with the path in the error.
 ///
 /// # Errors
 ///
 /// `Error::Io` when the file cannot be written.
 pub fn write_text(path: &std::path::Path, text: &str) -> Result<()> {
-    std::fs::write(path, text).map_err(|source| Error::Io {
+    crate::replace_file::replace_file(path, text).map_err(|source| Error::Io {
         action: "Failed to write",
         path: path.to_path_buf(),
         source,

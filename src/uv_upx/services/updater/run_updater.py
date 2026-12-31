@@ -56,7 +56,7 @@ def _update_lock_file_with_fallback(
             rollback_updater(
                 rollback_data=rollback_data,
                 #
-                no_sync=options.no_sync,
+                no_sync=options.no_sync or options.dry_run,
                 #
                 report=report,
             )
@@ -88,6 +88,11 @@ def _apply_updates(
     Return `False`, if there are no important changes.
     """
     logger = logging.getLogger(__name__)
+
+    if options.profile is UpgradeProfile.WITH_PINNED:
+        change_pinned_constraints(
+            collected_top_level_dependencies=collected_top_level_dependencies,
+        )
 
     _update_lock_file_with_fallback(
         project_root_path=project_root_path,
@@ -132,8 +137,11 @@ def run_updater(
     project_root_path: pathlib.Path,
     #
     options: UpdaterOptions,
-) -> None:
-    """Orchestrates dependency updates with rollback on failure."""
+) -> bool:
+    """Orchestrates dependency updates with rollback on failure.
+
+    Return `False`, if the update or the rollback failed.
+    """
     logger = logging.getLogger(__name__)
 
     uv_lock_path = get_and_check_path_to_uv_lock(project_root_path)
@@ -161,11 +169,6 @@ def run_updater(
         preserve_original_package_names=options.preserve_original_package_names,
     )
 
-    if options.profile is UpgradeProfile.WITH_PINNED:
-        change_pinned_constraints(
-            collected_top_level_dependencies=collected_top_level_dependencies,
-        )
-
     report = RunReport(project_root_path=project_root_path, json_output=options.json_output)
     is_updated = False
 
@@ -184,6 +187,10 @@ def run_updater(
         is_rollback_needed = True
         rollback_message = msg
         report.error = str(e)
+    # Ctrl-C is no `Exception`: restore the files, then stop as the user asked.
+    except BaseException:
+        _final_rollback(rollback_data, options, "Interrupted. Rolled back to previous state.", report)
+        raise
     else:
         if not is_updated:
             msg = "No important changes detected. Rolling back to previous state."
@@ -201,6 +208,8 @@ def run_updater(
     if options.json_output:
         _print_report(report, options, is_updated=is_updated)
 
+    return report.error is None
+
 
 def _final_rollback(
     rollback_data: RollbackData,
@@ -214,8 +223,8 @@ def _final_rollback(
     try:
         rollback_updater(
             rollback_data=rollback_data,
-            #
-            no_sync=options.no_sync,
+            # A dry run never synced, so the environment is still as it was.
+            no_sync=options.no_sync or options.dry_run,
             #
             report=report,
         )

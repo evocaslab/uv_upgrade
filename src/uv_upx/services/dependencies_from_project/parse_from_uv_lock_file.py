@@ -30,6 +30,6 @@ def parse_from_uv_lock_file(
             # https://github.com/zundertj/uv-bump/issues/5
             continue
 
-        dependencies[package.name] = Version(package.version)
+        dependencies.add_locked(package.name, Version(package.version))
 
     return dependencies

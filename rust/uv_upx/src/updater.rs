@@ -50,6 +50,11 @@ pub struct UpdaterOptions {
 }
 
 impl UpdaterOptions {
+    /// Whether a rollback leaves the environment alone: a dry run never synced, so it is still as it was.
+    const fn rollback_without_sync(self) -> bool {
+        self.no_sync || self.dry_run
+    }
+
     const fn update_options(self) -> DependencyUpdateOptions {
         DependencyUpdateOptions {
             profile: self.profile,
@@ -95,7 +100,7 @@ fn update_lock_file_with_fallback(
         Err(Error::NonEmptyLocalSegments) => {
             // Workaround for dependencies with local segments.
             logging::error(LOGGER_RUN, &LOCAL_SEGMENTS_MESSAGE);
-            rollback_updater(rollback_data, options.no_sync, report)?;
+            rollback_updater(rollback_data, options.rollback_without_sync(), report)?;
             change_pinned_constraints(collected, true)?;
             update_lock_file(project_root_path, report)
         }
@@ -213,13 +218,13 @@ fn apply_updates(
 /// Orchestrate the dependency update with a rollback on failure.
 ///
 /// Like the Python version, a failure after the start of the update (a failing `uv lock` or `uv sync`) is logged
-/// and rolled back, and the call still returns `Ok`.
+/// and rolled back, and the call returns `Ok(false)`.
 ///
 /// # Errors
 ///
 /// When the project cannot be read before the update starts: a missing `uv.lock` or `pyproject.toml`, invalid TOML,
 /// an invalid dependency string.
-pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<()> {
+pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<bool> {
     let uv_lock_path = get_and_check_path_to_uv_lock(project_root_path)?;
     let uv_lock_text = read_text(&uv_lock_path)?;
 
@@ -277,7 +282,7 @@ pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<
     }
 
     if let Some(message) = rollback_message {
-        match rollback_updater(&rollback_data, options.no_sync, &mut report) {
+        match rollback_updater(&rollback_data, options.rollback_without_sync(), &mut report) {
             Ok(()) => {
                 report.rolled_back = true;
                 logging::info(LOGGER_RUN, &message);
@@ -293,7 +298,7 @@ pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<
         report.status = run_status(&report, options, is_updated);
         print_report(&report)?;
     }
-    Ok(())
+    Ok(report.error.is_none())
 }
 
 const fn run_status(report: &RunReport, options: UpdaterOptions, is_updated: bool) -> RunStatus {

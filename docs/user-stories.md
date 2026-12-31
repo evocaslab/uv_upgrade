@@ -42,7 +42,7 @@ goal: see the changes without keeping them
 why: so that the change can be reviewed before it is made
 status: built
 accept:
-  - gwt: Given `--dry-run`, when the upgrade runs, then the files are restored afterwards.
+  - gwt: Given `--dry-run`, when the upgrade runs, then the files are restored afterwards and the environment is not touched.
     test: test_dry_run_restores_files
 proof:
   cmd: uv run pytest
@@ -62,6 +62,8 @@ accept:
     test: test_failed_sync_rolls_back
   - gwt: Given uv lock fails, when the upgrade runs, then the files are rolled back.
     test: test_failed_lock_rolls_back
+  - gwt: Given the user presses Ctrl-C while uv runs, when the upgrade stops, then the files are restored.
+    test: test_ctrl_c_restores_the_files
 proof:
   cmd: uv run pytest
 ```

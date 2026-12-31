@@ -3,6 +3,8 @@ from typing import TYPE_CHECKING
 import tomlkit
 from tomlkit import TOMLDocument
 
+from uv_upx.services.toml.replace_file import replace_file
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -14,7 +16,8 @@ def toml_parse(content: str) -> TOMLDocument:
 
 
 def toml_load(path: Path) -> TOMLDocument:
-    return toml_parse(path.read_text(encoding="utf-8"))
+    # Bytes, not text: the line ends of the file stay as they are, also after a rollback.
+    return toml_parse(path.read_bytes().decode("utf-8"))
 
 
 def toml_dumps(data: TOMLDocument) -> str:
@@ -22,5 +25,5 @@ def toml_dumps(data: TOMLDocument) -> str:
 
 
 def toml_save(path: Path, data: TOMLDocument) -> None:
-    text = toml_dumps(data)
-    _ = path.write_text(text, encoding="utf-8")
+    """Write the file; a failed or interrupted write leaves the old content."""
+    replace_file(path, toml_dumps(data).encode("utf-8"))
