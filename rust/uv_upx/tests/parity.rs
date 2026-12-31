@@ -324,13 +324,19 @@ fn upgrade_json_result() {
 fn helpers_collect() {
     let fake = FakeUv::new("");
     let collect = ["helpers", "collect-top-level-dependencies-from-project"];
-    assert_parity(Bin::Full, &collect, &workspace_fixture(), &fake);
-    assert_parity(
+    if let Some(all) = assert_parity(Bin::Full, &collect, &workspace_fixture(), &fake) {
+        assert!(all.stdout.contains("httpx>=0.24.0"));
+        assert!(all.stdout.contains("pytest>=8.0"));
+    }
+    if let Some(special) = assert_parity(
         Bin::Full,
         &[&collect[..], &["--only-special-cases"]].concat(),
         &workspace_fixture(),
         &fake,
-    );
+    ) {
+        assert!(!special.stdout.contains("httpx>=0.24.0"));
+        assert!(special.stdout.contains("pydantic==2.0.0"));
+    }
     assert_parity(
         Bin::Full,
         &[

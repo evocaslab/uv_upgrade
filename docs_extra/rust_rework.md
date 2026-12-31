@@ -131,8 +131,5 @@ suites.
   run on `windows-latest`, `path_as_uri` must keep the drive colon (`file:///C:/…`), the parity normalization must
   cope with `\\?\` canonical paths and Python's CRLF writes, the clap commands need a fixed `bin_name` for the help
   snapshots, and `project_must_be_a_directory` must not use `/nonexistent/path`.
-- `helpers collect-top-level-dependencies-from-project` prints nothing without `--only-special-cases` in both
-  implementations (the Python `filter_dependencies` yields only inside that branch); kept for parity, worth fixing in
-  both.
 - `--install-completion` writes where Typer does (`~/.bash_completions/<name>.sh` + `~/.bashrc`, `~/.zfunc/_<name>`,
   fish completions dir); PowerShell/elvish print the script with `--show-completion` only.
