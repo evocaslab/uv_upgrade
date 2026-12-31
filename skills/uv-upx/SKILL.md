@@ -21,10 +21,17 @@ Install it with `uv tool install uv-upx`. Upper bounds (`<`, `<=`, `~=`) are kep
 
 Check the result with `--json` (one object on stdout, logs on stderr; not in version 0.5.0 and older):
 
-- `status`: `updated`, `unchanged`, `dry_run` or `failed`. A failed update or rollback still exits 0, so read it.
+- `status`: `updated`, `unchanged`, `dry_run` or `failed`.
 - `changes`: `file`, `package`, `old`, `new`. With `rolled_back: true`, none of them is left on disk.
 - `uv_steps`: `command` and `ok`. `error`: the first failure, else `null`.
-- No JSON and a non-zero exit: the run stopped before the update (for example no `uv.lock`); read stderr.
+
+Exit codes (with or without `--json`, in both the Python and Rust CLIs):
+
+- `0`: success (`updated`, `unchanged`, or `dry_run`).
+- `1`: a failed update or rollback (with `--json`, stdout still has the JSON object with `status: "failed"` and
+  `error`), or an error before the update starts (for example missing `uv.lock` or invalid TOML; no JSON, read stderr).
+- `2`: a usage error (for example unknown flags, `--json` with `--interactive`, or a missing subcommand; no JSON, read
+  stderr).
 
 Without `--json`, check `git diff` on the `pyproject.toml` files: only constraints change, comments and layout stay.
 
