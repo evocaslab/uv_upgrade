@@ -11,8 +11,7 @@ pub const LOCAL_SEGMENT_CHAR_INDICATOR: char = '+';
 
 /// Change `==` constraints to `>=` in the files, so that `uv lock --upgrade` may move them.
 ///
-/// With `is_ignore_local_segments`, `>=` constraints on versions with a local segment become `==` instead (uv
-/// rejects `>=` on such versions).
+/// On retry, keep local `==` pins and convert local `>=` bounds to `==` because uv rejects those bounds.
 ///
 /// # Errors
 ///
@@ -32,13 +31,12 @@ pub fn change_pinned_constraints(
 
                 let mut is_have_changes_for_dependency = false;
                 for version_constraint in &mut dependency_parsed.version_constraints {
-                    if is_ignore_local_segments
-                        && version_constraint.operator.is_put_if_different()
-                        && version_constraint.version.contains(LOCAL_SEGMENT_CHAR_INDICATOR)
-                    {
+                    let pin_local =
+                        is_ignore_local_segments && version_constraint.version.contains(LOCAL_SEGMENT_CHAR_INDICATOR);
+                    if pin_local && version_constraint.operator.is_put_if_different() {
                         version_constraint.operator = Operator::Equal;
                         is_have_changes_for_dependency = true;
-                    } else if version_constraint.operator.is_pinned_allowed_to_change() {
+                    } else if !pin_local && version_constraint.operator.is_pinned_allowed_to_change() {
                         version_constraint.operator = Operator::GreaterOrEqual;
                         is_have_changes_for_dependency = true;
                     }
@@ -58,4 +56,31 @@ pub fn change_pinned_constraints(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::change_pinned_constraints;
+    use crate::collect::{CollectOptions, collect_top_level_dependencies};
+
+    #[test]
+    fn retry_pins_local_versions_and_relaxes_other_pins() -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("pyproject.toml");
+        let original = r#"[project]
+name = "demo"
+version = "0.1.0"
+dependencies = ["foo==1.0+cpu", "bar>=2.0+cpu", "baz==3.0"]
+"#;
+        std::fs::write(&path, original)?;
+        let collected = collect_top_level_dependencies(dir.path(), CollectOptions::default())?;
+
+        change_pinned_constraints(&collected, true)?;
+
+        assert_eq!(
+            std::fs::read_to_string(path)?,
+            original.replace("bar>=", "bar==").replace("baz==", "baz>=")
+        );
+        Ok(())
+    }
 }

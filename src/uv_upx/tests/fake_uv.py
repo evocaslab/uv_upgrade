@@ -4,7 +4,7 @@ import dataclasses
 import subprocess
 from typing import TYPE_CHECKING
 
-from uv_upx.services.normalize_paths import NAME_OF_UV_LOCK_FILE
+from uv_upx.services.normalize_paths import NAME_OF_PYPROJECT_FILE, NAME_OF_UV_LOCK_FILE
 
 if TYPE_CHECKING:
     import pathlib
@@ -19,6 +19,8 @@ class FakeUv:
 
     lock_returncode: int = 0
     lock_stderr: str = ""
+    lock_fails_on: str | None = None
+    """Only return the configured lock error while this text appears in pyproject.toml."""
     sync_fails: bool = False
     """`uv sync` fails, except the `--frozen` one of the rollback."""
     interrupt_at: list[str] | None = None
@@ -41,8 +43,9 @@ class FakeUv:
             case ["uv", "lock", *flags]:
                 if "--upgrade" in flags:
                     _ = (cwd / NAME_OF_UV_LOCK_FILE).write_text(self.lock_after_upgrade)
-                returncode = self.lock_returncode
-                stderr = self.lock_stderr
+                if self.lock_fails_on is None or self.lock_fails_on in (cwd / NAME_OF_PYPROJECT_FILE).read_text():
+                    returncode = self.lock_returncode
+                    stderr = self.lock_stderr
             case ["uv", "sync", *flags] if self.sync_fails and "--frozen" not in flags:
                 returncode = 1
             case _:

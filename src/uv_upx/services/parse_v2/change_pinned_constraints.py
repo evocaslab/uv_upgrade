@@ -31,15 +31,12 @@ def change_pinned_constraints(
 
                 is_have_changes_for_dependency = False
                 for version_constraint in dependency_parsed.version_constraints:
-                    if (
-                        is_ignore_local_segments
-                        and (version_constraint.operator in VERSION_OPERATORS_I_PUT_IF_DIFFERENT)
-                        and (LOCAL_SEGMENT_CHAR_INDICATOR in version_constraint.version)
-                    ):
+                    pin_local = is_ignore_local_segments and LOCAL_SEGMENT_CHAR_INDICATOR in version_constraint.version
+                    if pin_local and version_constraint.operator in VERSION_OPERATORS_I_PUT_IF_DIFFERENT:
                         version_constraint.operator = VERSION_OPERATOR_I_EQUAL
                         is_have_changes_for_dependency = True
 
-                    elif version_constraint.operator in VERSION_OPERATORS_I_PINNED_ALLOWED_TO_CHANGE:
+                    elif not pin_local and version_constraint.operator in VERSION_OPERATORS_I_PINNED_ALLOWED_TO_CHANGE:
                         version_constraint.operator = VERSION_OPERATOR_I_GREATER_OR_EQUAL
                         is_have_changes_for_dependency = True
 
