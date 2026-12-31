@@ -202,7 +202,7 @@ MIT, see [LICENSE.txt](https://github.com/evocaslab/uv_upgrade/blob/v0.6.0/LICEN
 
 ## Other similar tools comparison
 
-[Other similar tools comparison](https://github.com/evocaslab/uv_upgrade/blob/v0.6.0/docs_extra/other_similar_tools_comparison.md)
+[Why uv-upx, and when to pick another tool](https://github.com/evocaslab/uv_upgrade/blob/main/WHY.md)
 
 ## Needs
 
