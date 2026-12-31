@@ -18,6 +18,8 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
   owner and the mode stay. Where the system refuses the rename (a file mounted on its own into a container, say), the
   file is written in place, with a warning, and the old content is put back if that write fails.
 - A read-only file is not replaced: the run says which file and exits 1.
+- `helpers collect-top-level-dependencies-from-project` lists all dependencies when `--only-special-cases` is absent.
+  Before, it printed nothing without that flag.
 
 ## [0.6.0] - 2026-12-29
 

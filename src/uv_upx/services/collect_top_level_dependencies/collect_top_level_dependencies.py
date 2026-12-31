@@ -32,7 +32,7 @@ def filter_dependencies(
             dep,
             preserve_original_package_names=preserve_original_package_names,
         )
-        if only_special_cases and (
+        if not only_special_cases or (
             (dependency_parsed.marker is not None)  # Have marker. It is an unusual case.
             or (len(dependency_parsed.version_constraints) > 1)  # Have more than one version constraint. It's complex.
             or (len(dependency_parsed.version_constraints) == 0)  # No version constraints. It's strange.

@@ -355,11 +355,29 @@ fn helpers_collect_prints_special_cases() {
         logs.last().unwrap(),
         "uv_upx.services.collect_top_level_dependencies.collect_top_level_dependencies - INFO - Done."
     );
+}
 
-    // Without the flag nothing is listed (the Python version behaves the same).
+#[test]
+fn helpers_collect_prints_all_dependencies() {
+    let pyproject = r#"[project]
+name = "demo"
+version = "0.1.0"
+dependencies = [
+    "httpx>=1.0",
+    "pydantic>=2.0; python_version >= '3.10'",
+]
+"#;
+    let dir = project(pyproject, LOCK_BEFORE);
     let output = run(uv_upx()
         .args(["helpers", "collect-top-level-dependencies-from-project", "--project"])
         .arg(dir.path()));
-    assert!(output.status.success());
-    assert_eq!(stdout(&output), "");
+    assert!(output.status.success(), "{}", stderr(&output));
+    let root_uri = uv_upx::path_uri::path_as_uri(&dir.path().join("pyproject.toml"));
+    assert_eq!(
+        stdout(&output),
+        format!(
+            "{root_uri}\n  project.dependencies:\n    httpx>=1.0\n    \
+             pydantic>=2.0; python_version >= '3.10'\n----------\n====================\n"
+        )
+    );
 }

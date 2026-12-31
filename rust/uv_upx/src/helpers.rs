@@ -35,7 +35,7 @@ fn is_special_case(dependency: &DependencyParsed) -> bool {
 
 /// Parse the strings of a dependency list and keep the ones to print.
 ///
-/// Like the Python version, nothing is printed without `--only-special-cases` (every string is still parsed).
+/// Without `--only-special-cases`, every parsed dependency is kept; with it, only special cases.
 ///
 /// # Errors
 ///
@@ -47,7 +47,7 @@ pub fn filter_dependencies(
     let mut selected = Vec::new();
     for dependency in dependencies.iter().flatten() {
         let parsed = parse_dependency(dependency, options.preserve_original_package_names)?;
-        if options.only_special_cases && is_special_case(&parsed) {
+        if !options.only_special_cases || is_special_case(&parsed) {
             selected.push(parsed);
         }
     }
