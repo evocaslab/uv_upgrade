@@ -33,7 +33,11 @@ pub(crate) fn check_interrupt() -> Result<()> {
     Ok(())
 }
 
-fn check_child(status: ExitStatus) -> Result<()> {
+/// Whether a finished `uv` counts as interrupted. `flag` is what the Ctrl-C handler has set so far.
+///
+/// The rollback ignores the flag: the handler thread of the Ctrl-C that started the rollback may run only after it
+/// was cleared, and must not fail a rollback whose `uv` was not itself interrupted.
+fn check_child(status: ExitStatus, flag: bool, is_rollback: bool) -> Result<()> {
     // The child can exit before ctrlc's handler thread gets scheduled.
     #[cfg(unix)]
     {
@@ -45,7 +49,10 @@ fn check_child(status: ExitStatus) -> Result<()> {
     }
     #[cfg(not(unix))]
     let _ = status;
-    check_interrupt()
+    if flag && !is_rollback {
+        return Err(Error::Interrupted);
+    }
+    Ok(())
 }
 
 /// The text uv prints when a `>=` constraint meets a version with a local segment.
@@ -94,7 +101,7 @@ pub fn run_uv_lock(workdir: &Path, upgrade: bool, report: &mut RunReport) -> Res
     // Best effort, like `sys.stderr.write`: a closed stderr is not an error of the upgrade.
     let _ = std::io::stderr().write_all(&output.stderr);
 
-    check_child(output.status)?;
+    check_child(output.status, INTERRUPTED.load(Ordering::Relaxed), false)?;
     if output.status.success() {
         return Ok(());
     }
@@ -142,7 +149,9 @@ pub fn run_uv_sync(workdir: &Path, uv_sync_mode: UvSyncMode, include_all: bool, 
         .status()
         .map_err(Error::UvNotRunnable)?;
     report.add_uv_step(&args, status.success());
-    check_child(status)?;
+    // `--frozen` is only used by the rollback.
+    let is_rollback = uv_sync_mode == UvSyncMode::Frozen;
+    check_child(status, INTERRUPTED.load(Ordering::Relaxed), is_rollback)?;
     if status.success() {
         Ok(())
     } else {
@@ -152,8 +161,19 @@ pub fn run_uv_sync(workdir: &Path, uv_sync_mode: UvSyncMode, include_all: bool, 
 
 #[cfg(test)]
 mod tests {
-    use super::{ERROR_TEXT_PART_NON_EMPTY_LOCAL_SEGMENT, UvSyncMode, classify_lock_failure, lock_args, sync_args};
+    use super::{
+        ERROR_TEXT_PART_NON_EMPTY_LOCAL_SEGMENT, UvSyncMode, check_child, classify_lock_failure, lock_args, sync_args,
+    };
     use crate::error::Error;
+
+    #[test]
+    fn late_interrupt_flag_does_not_fail_the_rollback() {
+        let success = std::process::ExitStatus::default();
+
+        assert!(matches!(check_child(success, true, false), Err(Error::Interrupted)));
+        assert!(check_child(success, true, true).is_ok());
+        assert!(check_child(success, false, false).is_ok());
+    }
 
     #[test]
     fn lock_args_cases() {
