@@ -12,6 +12,7 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ### Fixed
 
+- In the Rust CLI, Ctrl-C during `uv lock` or `uv sync` now restores the original `pyproject.toml` files and `uv.lock`.
 - A dry run or a rollback leaves the line ends of the files as they were. Before, CRLF became LF on Linux and macOS,
   and LF became CRLF on Windows.
 - A write that fails or is interrupted leaves the old file: each file is written beside itself and then renamed. The

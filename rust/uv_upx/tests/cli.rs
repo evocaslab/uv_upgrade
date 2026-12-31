@@ -137,6 +137,57 @@ mod with_fake_uv {
     }
 
     #[test]
+    fn interrupt_during_lock_restores_files() -> Result<(), Box<dyn std::error::Error>> {
+        check_interrupt("lock", &[UPGRADE, SYNC_FROZEN])
+    }
+
+    #[test]
+    fn interrupt_during_sync_restores_files() -> Result<(), Box<dyn std::error::Error>> {
+        check_interrupt("sync", &[UPGRADE, SYNC, SYNC_FROZEN])
+    }
+
+    fn check_interrupt(step: &str, expected_commands: &[&str]) -> Result<(), Box<dyn std::error::Error>> {
+        use std::os::unix::process::CommandExt;
+        use std::process::Stdio;
+        use std::time::{Duration, Instant};
+
+        use nix::sys::signal::{Signal, killpg};
+        use nix::unistd::Pid;
+
+        // The pinned profile changes the project even before the first lock, and removes the lock before sync.
+        let pinned = PYPROJECT.replace(">=", "==");
+        let dir = project(&pinned, LOCK_BEFORE);
+        let fake = FakeUv::new(&lock_after());
+        let mut child = fake
+            .apply(&mut upgrade_run(dir.path(), &["--profile", "with_pinned"]))
+            .env("FAKE_UV_WAIT", step)
+            .process_group(0)
+            .stderr(Stdio::piped())
+            .spawn()?;
+        let group = Pid::from_raw(i32::try_from(child.id())?);
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !dir.path().join("uv-ready").exists() {
+            assert!(child.try_wait()?.is_none(), "exited before uv {step}");
+            if Instant::now() >= deadline {
+                let _ = killpg(group, Signal::SIGKILL);
+                let _ = child.wait();
+                panic!("timed out waiting for uv {step}");
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        killpg(group, Signal::SIGINT)?;
+        let output = child.wait_with_output()?;
+        let logs = stderr(&output);
+        assert_eq!(output.status.code(), Some(1), "{logs}");
+        assert_eq!(read(&dir.path().join("pyproject.toml")), pinned);
+        assert_eq!(read(&dir.path().join("uv.lock")), LOCK_BEFORE);
+        assert!(logs.contains("interrupted"), "{logs}");
+        assert!(logs.contains("Rollback completed."), "{logs}");
+        assert_eq!(fake.commands(), expected_commands);
+        Ok(())
+    }
+
+    #[test]
     fn failed_sync_rolls_back() {
         let dir = project(PYPROJECT, LOCK_BEFORE);
         let fake = FakeUv::new(&lock_after()).sync_fails();

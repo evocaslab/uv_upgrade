@@ -29,6 +29,14 @@ pub enum Error {
     #[error("Failed to run 'uv': {0}")]
     UvNotRunnable(#[source] std::io::Error),
 
+    /// The upgrade cannot safely start without a Ctrl-C handler.
+    #[error("Failed to install Ctrl-C handler: {0}")]
+    InterruptHandler(String),
+
+    /// Ctrl-C during the upgrade.
+    #[error("Upgrade interrupted by Ctrl-C.")]
+    Interrupted,
+
     /// A TOML file does not parse.
     #[error("Invalid TOML in {}: {source}", path.display())]
     Toml {
@@ -83,7 +91,9 @@ impl Error {
         match self {
             Self::NotADirectory(_) => "<class 'NotADirectoryError'>",
             Self::NotFound(_) => "<class 'FileNotFoundError'>",
-            Self::Io { .. } | Self::UvNotRunnable(_) | Self::Report(_) => "<class 'OSError'>",
+            Self::Io { .. } | Self::UvNotRunnable(_) | Self::InterruptHandler(_) | Self::Report(_) => {
+                "<class 'OSError'>"
+            }
             Self::Toml { .. } => "<class 'tomlkit.exceptions.ParseError'>",
             Self::Validation { .. } => "<class 'pydantic_core._pydantic_core.ValidationError'>",
             Self::InvalidDependency(_) => "<class 'ValueError'>",
@@ -93,7 +103,7 @@ impl Error {
             Self::NonEmptyLocalSegments => {
                 "<class 'uv_upx.services.local_segments.exceptions.NonEmptyLocalSegmentsError'>"
             }
-            Self::Prompt(_) => "<class 'KeyboardInterrupt'>",
+            Self::Interrupted | Self::Prompt(_) => "<class 'KeyboardInterrupt'>",
         }
     }
 }

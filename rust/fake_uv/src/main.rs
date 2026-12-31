@@ -7,6 +7,7 @@
 //! - `FAKE_UV_LOCK_RC`, `FAKE_UV_LOCK_STDERR`: `uv lock` exits with this code (when not 0) after printing the text.
 //! - `FAKE_UV_LOCK_FAIL_ONCE`: `1` makes only the first `uv lock` fail (the local-segment fallback retries).
 //! - `FAKE_UV_SYNC_FAILS`: `1` makes `uv sync` fail, except the `--frozen` one of the rollback.
+//! - `FAKE_UV_WAIT`: `lock` or `sync` writes a readiness marker and waits for Ctrl-C, except during rollback.
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -47,11 +48,20 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
         .map_err(|error| format!("cannot open {}: {error}", log.display()))?;
     writeln!(log_file, "uv {}", args.join(" ")).map_err(|error| error.to_string())?;
 
-    match args.first().map(String::as_str) {
+    let code = match args.first().map(String::as_str) {
         Some("lock") => lock(args, &log),
         Some("sync") => Ok(sync(args)),
         _ => Ok(ExitCode::SUCCESS),
+    }?;
+    if let Some(step) = args.first()
+        && setting("FAKE_UV_WAIT").is_some_and(|value| value == step.as_str())
+        && !args.iter().any(|arg| arg == "--frozen")
+    {
+        std::fs::write("uv-ready", step).map_err(|error| error.to_string())?;
+        std::thread::sleep(std::time::Duration::from_secs(20));
+        return Err("timed out waiting for Ctrl-C".to_owned());
     }
+    Ok(code)
 }
 
 fn lock(args: &[String], log: &PathBuf) -> Result<ExitCode, String> {
