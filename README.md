@@ -202,7 +202,7 @@ MIT, see [LICENSE.txt](LICENSE.txt). The brand artwork in `brand/` is CC-BY-4.0 
 
 ## Other similar tools comparison
 
-[Other similar tools comparison](docs_extra/other_similar_tools_comparison.md)
+[Why uv-upx, and when to pick another tool](https://github.com/evocaslab/uv_upgrade/blob/main/WHY.md)
 
 ## Needs
 
