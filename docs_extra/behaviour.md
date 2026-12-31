@@ -4,11 +4,25 @@ How `uv-upx` treats each kind of dependency constraint. The [README](../README.m
 
 ## Uv as a source of truth
 
-Run `uv sync --all-groups --all-extras --all-packages --upgrade`.
+In order, a run executes:
 
-Get dependencies versions from `uv.lock`.
+1. `uv lock --upgrade` to resolve the newest compatible versions into `uv.lock` (runs even with `--no-sync` or
+   `--dry-run`).
+2. Read the locked dependency versions from `uv.lock` and write the updated constraints into the `pyproject.toml` files
+   in their related groups.
+3. Finalize (when at least one constraint changed): run `uv sync --all-groups --all-extras --all-packages` (without
+   `--upgrade`) to re-check `uv.lock` and sync the environment.
 
-Put them in `pyproject.toml` files in related groups.
+How flags change or skip those `uv` commands:
+
+- `--no-sync`: skips `uv sync` and runs `uv lock` (without `--upgrade`) in step 3 instead; also skips
+  `uv sync --frozen` on rollback.
+- `--dry-run`: skips step 3 (neither `uv sync` nor the second `uv lock` runs) and skips `uv sync --frozen` on rollback,
+  restoring `pyproject.toml` and `uv.lock` at the end.
+
+On rollback (on failure, when nothing changed, or on Ctrl-C), the original `pyproject.toml` and `uv.lock` files are
+restored, and `uv sync --all-groups --all-extras --all-packages --frozen` runs unless `--no-sync` or `--dry-run` is
+set.
 
 So, the main responsibility for dependencies resolution is on `uv`.
 
@@ -43,7 +57,7 @@ A constraint equal to the locked version by its numbers (`>=1.0` with `1.0.0` lo
 
 It doesn't touch pinned versions. Like `bla==2.0.0`.
 
-It doesn't touch lower bounds. Like:
+It doesn't touch upper bounds. Like:
 
 - `bla<=2.0.0`
 - `bla~=2.0.0`

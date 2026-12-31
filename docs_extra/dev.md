@@ -44,18 +44,30 @@ fi
 prek --version
 ```
 
+## Rust toolchain (cargo)
+
+Needed for the Rust port in `rust/uv_upx` (`cargo fmt`, `cargo clippy` and `cargo test`, all run by `just q-check`).
+Install Rust 1.88+ with the `rustfmt` and `clippy` components via [rustup](https://rustup.rs/):
+
+```shell
+rustup component add rustfmt clippy
+cargo --version
+```
+
 ## Task runner
 
-[just](https://just.systems) is the entry point: `just` lists the recipes. The poe tasks in `pyproject.toml` still work.
+[just](https://just.systems) (>= 1.40; e.g. `uv tool install rust-just`) is the entry point: `just` lists the recipes,
+and the `format-justfile` prek hook needs it on `PATH`. The poe tasks in `pyproject.toml` still work.
 
 | Recipe                 | What it does                                                                                     |
 | ---------------------- | ------------------------------------------------------------------------------------------------ |
 | `just dev-sync`        | `uv sync --all-packages`                                                                         |
 | `just dev-hooks`       | `prek install`                                                                                   |
-| `just q-check`         | full gate: prek hooks, pytest, basedpyright, mypy                                                |
+| `just q-check`         | full gate: prek hooks (incl. cargo fmt and clippy), pytest, basedpyright, mypy, cargo test       |
 | `just q-lint`          | ruff with unsafe fixes, by hand (review `git diff`)                                              |
 | `just q-fast`          | prek hooks only                                                                                  |
 | `just q-test`          | pytest                                                                                           |
+| `just q-test-rust`     | cargo test for `rust/uv_upx` (parity tests need the venv from `just dev-sync`)                   |
 | `just rel-build`       | clean `dist` (except `.gitignore`) and `uv build`                                                |
 | `just rel-check [tag]` | fails unless the tag (default `v<version>`) equals the version and the changelog has its section |
 | `just rel-notes <ver>` | prints that version's changelog section (the GitHub release notes)                               |
@@ -107,7 +119,22 @@ If needed, run them manually.
 just q-fast
 ```
 
-(`prek run --all-files`). `just q-check` also runs pytest, basedpyright and mypy. Useful after changing the hooks. Or just to check if everything is fine.
+(`prek run --all-files`). `just q-check` runs the full gate: the `prek` hooks (including `cargo fmt` and
+`cargo clippy`), `pytest`, `basedpyright`, `mypy` and `cargo test`. Useful after changing the hooks, or to check that
+everything passes before committing.
+
+Tools `just q-check` needs on `PATH` (after `just dev-sync` creates the venv with `pytest`, `basedpyright`, `mypy`,
+`typer`, `mdremotifier` and the Python CLI for the Rust parity tests):
+
+- `just` (>= 1.40; runs the recipe and the `format-justfile` hook)
+- `prek` (runs the pre-commit hooks)
+- `uv` (runs the Python checks and local hooks, and installs the Python interpreter pinned in `.python-version` if needed)
+- `cargo` with the `rustfmt` and `clippy` components (Rust >= 1.88 via [rustup](https://rustup.rs/); runs `cargo fmt`,
+  `cargo clippy` and `cargo test`)
+- `node` (Node.js LTS, <https://nodejs.org>; needed by the `markdownlint` and `prettier` hooks)
+- `git` (required by `prek` and hooks such as `gitleaks`)
+- `bash` (required by `justfile` and local hooks such as `needs-fresh` and `scripts/readme-remotified.sh`; Git Bash or
+  WSL on Windows)
 
 ## Update dependencies
 
