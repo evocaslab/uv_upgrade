@@ -6,6 +6,7 @@
 //! - `FAKE_UV_LOCK_AFTER`: the file `uv lock --upgrade` copies to `uv.lock` in the current directory.
 //! - `FAKE_UV_LOCK_RC`, `FAKE_UV_LOCK_STDERR`: `uv lock` exits with this code (when not 0) after printing the text.
 //! - `FAKE_UV_LOCK_FAIL_ONCE`: `1` makes only the first `uv lock` fail (the local-segment fallback retries).
+//! - `FAKE_UV_LOCK_FAIL_ON`: only fail while this text appears in `pyproject.toml`.
 //! - `FAKE_UV_SYNC_FAILS`: `1` makes `uv sync` fail, except the `--frozen` one of the rollback.
 //! - `FAKE_UV_WAIT`: `lock` or `sync` writes a readiness marker and waits for Ctrl-C, except during rollback.
 
@@ -82,6 +83,12 @@ fn lock(args: &[String], log: &PathBuf) -> Result<ExitCode, String> {
     let fails = returncode != 0 && !(flag("FAKE_UV_LOCK_FAIL_ONCE") && lock_calls > 1);
     if !fails {
         return Ok(ExitCode::SUCCESS);
+    }
+    if let Some(text) = setting("FAKE_UV_LOCK_FAIL_ON") {
+        let project = std::fs::read_to_string("pyproject.toml").map_err(|error| error.to_string())?;
+        if !project.contains(text.to_string_lossy().as_ref()) {
+            return Ok(ExitCode::SUCCESS);
+        }
     }
     if let Some(text) = setting("FAKE_UV_LOCK_STDERR") {
         // Best effort, like uv's own output: a closed stderr does not change the exit code.

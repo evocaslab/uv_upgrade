@@ -6,8 +6,12 @@ Done-when lines (TDD practice) mapped to tests:
 - a parsed string renders to one stable form: `test_render_is_stable`
 - the lower bound ends at the locked version, the other operators stay: `test_update_only_touches_lower_bounds`
 - a second upgrade changes nothing: `test_update_is_idempotent`
+- a retry keeps local pins and relaxes ordinary pins: `test_retry_pins_local_versions`
 - names are normalized the same way each time: `test_normalize_package_name_is_idempotent`
 """
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from hypothesis import given
 from hypothesis import strategies as st
@@ -17,6 +21,8 @@ from uv_upx.services.dependency_up.models.update_options import DependencyUpdate
 from uv_upx.services.dependency_up.parse_dependency import parse_dependency
 from uv_upx.services.dependency_up.update_dependency import update_dependency_v2
 from uv_upx.services.package_name import PackageName, normalize_package_name
+from uv_upx.services.parse_v2.change_pinned_constraints import change_pinned_constraints
+from uv_upx.services.parse_v2.collect_dependencies import collect_top_level_dependencies
 from uv_upx.services.upgrade_profile import UpgradeProfile
 
 OPERATORS = [">=", "==", "<", "<=", "~=", ">", "!=", "==="]
@@ -40,6 +46,24 @@ def _numbers(version: str) -> list[int]:
     """Release numbers padded to 4 parts, so `1.0` and `1.0.0` match: the test's own oracle."""
     parts = [int(part) for part in version.split(".")]
     return parts + [0] * (4 - len(parts))
+
+
+@given(versions, st.from_regex(r"[a-z0-9]{1,8}(\.[a-z0-9]{1,8})?", fullmatch=True))
+def test_retry_pins_local_versions(version: str, local: str) -> None:
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        project = root / "pyproject.toml"
+        original = f"""[project]
+name = "demo"
+version = "0.1.0"
+dependencies = ["foo=={version}+{local}", "bar>={version}+{local}", "baz=={version}"]
+"""
+        _ = project.write_text(original)
+        collected = collect_top_level_dependencies(project_root_path=root)
+
+        change_pinned_constraints(collected, is_ignore_local_segments=True)
+
+        assert project.read_text() == original.replace("bar>=", "bar==").replace("baz==", "baz>=")
 
 
 @given(names, extras, constraints, markers)

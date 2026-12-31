@@ -275,6 +275,28 @@ fn upgrade_local_segments_fallback() {
 }
 
 #[test]
+fn upgrade_pinned_retry_keeps_local_pin() {
+    let local_package = "\n[[package]]\nname = \"foo\"\nversion = \"1.0.0+cpu\"\n";
+    let before = PYPROJECT.replace(r#""httpx>=0.24.0""#, r#""foo==1.0.0+cpu", "httpx==0.24.0""#);
+    let fixture = vec![
+        ("pyproject.toml", before.clone()),
+        ("uv.lock", format!("{LOCK_BEFORE}{local_package}")),
+    ];
+    let fake = FakeUv::new(&format!("{}{local_package}", lock_after())).reject_local_bound("foo>=1.0.0+cpu");
+    if let Some(actual) = assert_parity(Bin::Short, &["--profile", "with_pinned"], &fixture, &fake) {
+        assert_eq!(actual.exit_code, Some(0));
+        assert_eq!(
+            actual.uv_calls,
+            [common::UPGRADE, common::SYNC_FROZEN, common::UPGRADE, common::SYNC]
+        );
+        assert_eq!(
+            actual.files[0].1,
+            Some(before.replace("httpx==0.24.0", "httpx==0.28.1"))
+        );
+    }
+}
+
+#[test]
 fn upgrade_keep_unconstrained_and_preserve_names() {
     let fake = FakeUv::new(&lock_after());
     let fixture = simple_fixture(&PYPROJECT.replace("\"httpx>=0.24.0\"", "\"HTTPx\""));
