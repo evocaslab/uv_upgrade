@@ -2,10 +2,51 @@
 
 use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Command, ExitStatus, Stdio};
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::error::{Error, Result};
 use crate::report::RunReport;
+
+static INTERRUPTED: AtomicBool = AtomicBool::new(false);
+
+/// The terminal signals uv too. Let it finish before the updater restores any files.
+pub(crate) fn install_interrupt_handler() -> Result<()> {
+    static HANDLER: OnceLock<std::result::Result<(), String>> = OnceLock::new();
+    HANDLER
+        .get_or_init(|| {
+            ctrlc::set_handler(|| INTERRUPTED.store(true, Ordering::Relaxed)).map_err(|error| error.to_string())
+        })
+        .clone()
+        .map_err(Error::InterruptHandler)
+}
+
+pub(crate) fn clear_interrupt() {
+    INTERRUPTED.store(false, Ordering::Relaxed);
+}
+
+pub(crate) fn check_interrupt() -> Result<()> {
+    if INTERRUPTED.load(Ordering::Relaxed) {
+        return Err(Error::Interrupted);
+    }
+    Ok(())
+}
+
+fn check_child(status: ExitStatus) -> Result<()> {
+    // The child can exit before ctrlc's handler thread gets scheduled.
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::ExitStatusExt;
+
+        if status.signal() == Some(nix::libc::SIGINT) {
+            return Err(Error::Interrupted);
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = status;
+    check_interrupt()
+}
 
 /// The text uv prints when a `>=` constraint meets a version with a local segment.
 pub const ERROR_TEXT_PART_NON_EMPTY_LOCAL_SEGMENT: &str =
@@ -37,7 +78,7 @@ pub fn classify_lock_failure(stderr: &str) -> Error {
 /// # Errors
 ///
 /// `Error::NonEmptyLocalSegments` or `Error::UnresolvedLock` on a non-zero exit, `Error::UvNotRunnable` when `uv`
-/// cannot be started.
+/// cannot be started, or `Error::Interrupted` on Ctrl-C.
 pub fn run_uv_lock(workdir: &Path, upgrade: bool, report: &mut RunReport) -> Result<()> {
     let args = lock_args(upgrade);
     let output = Command::new("uv")
@@ -53,6 +94,7 @@ pub fn run_uv_lock(workdir: &Path, upgrade: bool, report: &mut RunReport) -> Res
     // Best effort, like `sys.stderr.write`: a closed stderr is not an error of the upgrade.
     let _ = std::io::stderr().write_all(&output.stderr);
 
+    check_child(output.status)?;
     if output.status.success() {
         return Ok(());
     }
@@ -89,7 +131,8 @@ pub fn sync_args(uv_sync_mode: UvSyncMode, include_all: bool) -> Vec<&'static st
 ///
 /// # Errors
 ///
-/// `Error::UnresolvedSync` on a non-zero exit, `Error::UvNotRunnable` when `uv` cannot be started.
+/// `Error::UnresolvedSync` on a non-zero exit, `Error::UvNotRunnable` when `uv` cannot be started, or
+/// `Error::Interrupted` on Ctrl-C.
 pub fn run_uv_sync(workdir: &Path, uv_sync_mode: UvSyncMode, include_all: bool, report: &mut RunReport) -> Result<()> {
     let args = sync_args(uv_sync_mode, include_all);
     let status = Command::new("uv")
@@ -99,6 +142,7 @@ pub fn run_uv_sync(workdir: &Path, uv_sync_mode: UvSyncMode, include_all: bool, 
         .status()
         .map_err(Error::UvNotRunnable)?;
     report.add_uv_step(&args, status.success());
+    check_child(status)?;
     if status.success() {
         Ok(())
     } else {

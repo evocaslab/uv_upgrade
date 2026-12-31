@@ -17,7 +17,7 @@ use crate::pyprojects::{PyProject, get_all_pyprojects_by_project_root_path};
 use crate::report::{RunReport, RunStatus};
 use crate::toml_access::set_array_string;
 use crate::uv_lock::{DependenciesRegistry, get_dependencies_from_project};
-use crate::uv_runner::{UvSyncMode, run_uv_lock, run_uv_sync};
+use crate::uv_runner::{self, UvSyncMode, run_uv_lock, run_uv_sync};
 
 const LOGGER_RUN: &str = "uv_upx.services.updater.run_updater";
 const LOGGER_ROLLBACK: &str = "uv_upx.services.updater.rollback_updater";
@@ -206,13 +206,13 @@ fn apply_updates(
 
     let dependencies_registry = get_dependencies_from_project(project_root_path)?;
 
-    if handle_py_projects(&dependencies_registry, collected, options, report)?.is_empty() {
-        return Ok(false);
+    let updated = !handle_py_projects(&dependencies_registry, collected, options, report)?.is_empty();
+    if updated {
+        logging::info(LOGGER_RUN, &"Updated pyproject.toml files successfully.");
+        finalize_updating(project_root_path, options, report)?;
     }
-    logging::info(LOGGER_RUN, &"Updated pyproject.toml files successfully.");
-
-    finalize_updating(project_root_path, options, report)?;
-    Ok(true)
+    uv_runner::check_interrupt()?;
+    Ok(updated)
 }
 
 /// Orchestrate the dependency update with a rollback on failure.
@@ -223,7 +223,7 @@ fn apply_updates(
 /// # Errors
 ///
 /// When the project cannot be read before the update starts: a missing `uv.lock` or `pyproject.toml`, invalid TOML,
-/// an invalid dependency string.
+/// an invalid dependency string, or when the Ctrl-C handler cannot be installed.
 pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<bool> {
     let uv_lock_path = get_and_check_path_to_uv_lock(project_root_path)?;
     let uv_lock_text = read_text(&uv_lock_path)?;
@@ -253,6 +253,7 @@ pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<
         },
     )?;
 
+    uv_runner::install_interrupt_handler()?;
     if options.profile == UpgradeProfile::WithPinned {
         change_pinned_constraints(&collected, false)?;
     }
@@ -282,6 +283,7 @@ pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<
     }
 
     if let Some(message) = rollback_message {
+        uv_runner::clear_interrupt();
         match rollback_updater(&rollback_data, options.rollback_without_sync(), &mut report) {
             Ok(()) => {
                 report.rolled_back = true;

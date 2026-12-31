@@ -68,8 +68,6 @@ Known differences (intended):
 - A relative `--project` path works (Python's `as_uri()` raises `ValueError` on it).
 - The interactive prompt is `inquire`'s select, not prompt-toolkit's; Ctrl-C at the prompt rolls back in both, and
   then exits 0 in Rust, non-zero in Python.
-- Ctrl-C while `uv` runs restores the files in Python only. The Rust version stops at once and leaves them changed: it
-  needs a signal handler before the switch-over.
 - Workspace members are visited in path order (Python iterates a set).
 - Timestamps are local time with milliseconds like Python's; the sub-millisecond ordering of identical lines is
   the same.
