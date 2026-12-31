@@ -4,6 +4,7 @@ import pytest
 from typer.testing import CliRunner
 
 from uv_upx.cli.main import app
+from uv_upx.services.local_segments.constants import ERROR_TEXT_PART_I_NON_EMPTY_LOCAL_SEGMENT
 from uv_upx.services.updater import UpdaterOptions, run_updater
 from uv_upx.services.upgrade_profile import UpgradeProfile
 from uv_upx.tests.fake_uv import FakeUv
@@ -51,6 +52,25 @@ def test_upgrade_writes_pyproject_and_syncs(tmp_path: pathlib.Path, monkeypatch:
     assert pyproject.read_text() == PYPROJECT.replace(">=0.24.0", ">=0.28.1")
     assert uv_lock.read_text() == LOCK_AFTER
     assert fake.commands == [UPGRADE, SYNC]
+
+
+def test_pinned_retry_keeps_local_pin(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    local_package = '\n[[package]]\nname = "foo"\nversion = "1.0.0+cpu"\n'
+    pyproject, _ = _project(tmp_path, LOCK_BEFORE + local_package)
+    before = PYPROJECT.replace('"httpx>=0.24.0"', '"foo==1.0.0+cpu", "httpx==0.24.0"')
+    _ = pyproject.write_text(before)
+    fake = FakeUv(
+        lock_after_upgrade=LOCK_AFTER + local_package,
+        lock_returncode=1,
+        lock_stderr=f"error: {ERROR_TEXT_PART_I_NON_EMPTY_LOCAL_SEGMENT}\n",
+        lock_fails_on="foo>=1.0.0+cpu",
+    ).install(monkeypatch)
+
+    success = run_updater(project_root_path=tmp_path, options=UpdaterOptions(profile=UpgradeProfile.WITH_PINNED))
+
+    assert success
+    assert fake.commands == [UPGRADE, SYNC_FROZEN, UPGRADE, SYNC]
+    assert pyproject.read_text() == before.replace("httpx==0.24.0", "httpx==0.28.1")
 
 
 def test_no_sync_relocks_without_sync(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:

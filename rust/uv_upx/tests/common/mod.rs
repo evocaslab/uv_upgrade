@@ -18,6 +18,7 @@ pub struct FakeUv {
     lock_returncode: i32,
     lock_stderr: String,
     lock_fail_once: bool,
+    lock_fail_on: String,
     sync_fails: bool,
 }
 
@@ -72,6 +73,7 @@ impl FakeUv {
             lock_returncode: 0,
             lock_stderr: String::new(),
             lock_fail_once: false,
+            lock_fail_on: String::new(),
             sync_fails: false,
         }
     }
@@ -89,6 +91,14 @@ impl FakeUv {
     pub fn lock_fails_once(mut self, stderr: &str) -> Self {
         self.lock_fail_once = true;
         self.lock_fails(1, stderr)
+    }
+
+    /// Reject the given local lower bound on every lock attempt that contains it.
+    #[must_use]
+    pub fn reject_local_bound(mut self, bound: &str) -> Self {
+        bound.clone_into(&mut self.lock_fail_on);
+        let message = uv_upx::uv_runner::ERROR_TEXT_PART_NON_EMPTY_LOCAL_SEGMENT;
+        self.lock_fails(1, &format!("error: {message}\n"))
     }
 
     /// `uv sync` fails, except the `--frozen` one of the rollback.
@@ -110,6 +120,7 @@ impl FakeUv {
             .env("FAKE_UV_LOCK_AFTER", self.dir.path().join("lock_after"))
             .env("FAKE_UV_LOCK_RC", self.lock_returncode.to_string())
             .env("FAKE_UV_LOCK_STDERR", &self.lock_stderr)
+            .env("FAKE_UV_LOCK_FAIL_ON", &self.lock_fail_on)
             .env("FAKE_UV_LOCK_FAIL_ONCE", if self.lock_fail_once { "1" } else { "0" })
             .env("FAKE_UV_SYNC_FAILS", if self.sync_fails { "1" } else { "0" })
     }

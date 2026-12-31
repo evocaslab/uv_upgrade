@@ -42,6 +42,24 @@ dependencies = [
 ]
 ```
 
+## uv has `uv upgrade`: which one do you need?
+
+They move different ends of a constraint. Compared with uv 0.13.17 and uv-upx 0.5.0 on the same project:
+
+| `pyproject.toml`                   | after `uv upgrade`      | after `uv-upgrade`      |
+| ---------------------------------- | ----------------------- | ----------------------- |
+| `pydantic>=2.10.0`                 | unchanged               | `pydantic>=2.14.4`      |
+| `tomlkit>=0.12.0,<0.13`            | `tomlkit>=0.12.0,<0.16` | `tomlkit>=0.12.5,<0.13` |
+| `typer`                            | unchanged               | `typer>=0.30.1`         |
+| `pytest>=8.0.0` in the `dev` group | unchanged               | `pytest>=9.2.0`         |
+
+- To get past an upper limit, use `uv upgrade`: it is part of uv, and `uv-upgrade` never changes an upper limit.
+- To raise the lower limits to what you lock and test, dependency groups and workspace members included, use
+  `uv-upgrade`.
+- To only refresh `uv.lock`, `uv lock --upgrade` is enough.
+
+Other tools: [Why uv-upx, and when to pick another tool](https://github.com/evocaslab/uv_upgrade/blob/v0.6.0/WHY.md).
+
 ## In plain words
 
 Think of a software project like a recipe book that lists the minimum version of each ingredient it needs, while a
@@ -109,6 +127,8 @@ Comments and formatting in `pyproject.toml` are kept, and a failed run rolls bac
 rule, with examples: [behaviour](https://github.com/evocaslab/uv_upgrade/blob/v0.6.0/docs_extra/behaviour.md).
 
 ## JSON result
+
+From 0.6.0, not on PyPI yet on 2026-12-26: 0.5.0 answers `No such option: --json`.
 
 For scripts and agents, `uv-upgrade --json` (or `uv-upx upgrade run --json`) prints one JSON object on stdout; the logs
 and the output of `uv` go to stderr. It does not work with `--interactive`.
@@ -199,10 +219,6 @@ MIT, see [LICENSE.txt](https://github.com/evocaslab/uv_upgrade/blob/v0.6.0/LICEN
 ## Dev
 
 [Dev](https://github.com/evocaslab/uv_upgrade/blob/v0.6.0/docs_extra/dev.md): setup, the gate (`just q-check`) and the release.
-
-## Other similar tools comparison
-
-[Why uv-upx, and when to pick another tool](https://github.com/evocaslab/uv_upgrade/blob/main/WHY.md)
 
 ## Needs
 
