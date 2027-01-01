@@ -1,5 +1,9 @@
+import sys
 from typing import TYPE_CHECKING
 from unittest.mock import patch
+
+from prompt_toolkit.application import create_app_session
+from prompt_toolkit.output.plain_text import PlainTextOutput
 
 from uv_upx.services.collect_dependencies.models import DependencyGroupParsed, DependencySection
 from uv_upx.services.dependency_up.ask_interactive_confirmation import ask_interactive_confirmation
@@ -20,7 +24,11 @@ def test_interactive_labels_are_literal(tmp_path: pathlib.Path, capsys: pytest.C
         dependencies=[],
         parsed_dependencies=[],
     )
-    with patch("uv_upx.services.dependency_up.ask_interactive_confirmation.choice", return_value=True):
+    # Plain text into the captured stdout: a Windows runner has no console for prompt_toolkit to write to.
+    with (
+        create_app_session(output=PlainTextOutput(sys.stdout)),
+        patch("uv_upx.services.dependency_up.ask_interactive_confirmation.choice", return_value=True),
+    ):
         assert ask_interactive_confirmation(change, group, tmp_path / "a&b" / "pyproject.toml")
 
     output = capsys.readouterr().out
