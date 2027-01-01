@@ -73,7 +73,9 @@ struct RollbackData {
 fn rollback_updater(rollback_data: &RollbackData, no_sync: bool, report: &mut RunReport) -> Result<()> {
     write_text(&rollback_data.uv_lock_path, &rollback_data.uv_lock_text)?;
     for py_project in &rollback_data.py_projects {
-        py_project.restore()?;
+        if no_sync {
+            py_project.restore()?;
+        }
     }
     if !no_sync {
         let workdir = rollback_data.uv_lock_path.parent().unwrap_or(Path::new("."));

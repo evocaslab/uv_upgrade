@@ -234,7 +234,6 @@ def _final_rollback(
     except Exception as e:
         msg = f"Failed to rollback: '{e}'"
         logger.exception(msg)
-        report.error = report.error or msg
 
 
 def _print_report(report: RunReport, options: UpdaterOptions, *, is_updated: bool) -> None:
