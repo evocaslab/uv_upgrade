@@ -217,6 +217,18 @@ def test_failed_lock_rolls_back(tmp_path: pathlib.Path, monkeypatch: pytest.Monk
     assert uv_lock.read_text() == LOCK_BEFORE
 
 
+def test_failed_final_lock_rolls_back(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pyproject, uv_lock = _project(tmp_path)
+    fake = FakeUv(lock_after_upgrade=LOCK_AFTER, relock_fails=True).install(monkeypatch)
+
+    success = run_updater(project_root_path=tmp_path, options=UpdaterOptions(no_sync=True))
+
+    assert not success
+    assert pyproject.read_text() == PYPROJECT
+    assert uv_lock.read_text() == LOCK_BEFORE
+    assert fake.commands[:2] == [UPGRADE, ["uv", "lock"]]
+
+
 @pytest.mark.parametrize(("stop_at", "dry_run"), [(UPGRADE, False), (UPGRADE, True), (SYNC, False)])
 def test_ctrl_c_restores_the_files(
     tmp_path: pathlib.Path,
