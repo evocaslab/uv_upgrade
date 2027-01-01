@@ -78,6 +78,20 @@ fn missing_uv_lock_is_an_error() {
     assert!(stderr(&output).contains("uv.lock does not exist."));
 }
 
+#[test]
+fn missing_uv_rolls_back() {
+    // The pinned profile rewrites `==` to `>=` before `uv lock`, so only the rollback restores the original bytes.
+    let pinned = PYPROJECT.replace(">=", "==");
+    let dir = project(&pinned, LOCK_BEFORE);
+    let output = run(upgrade_run(dir.path(), &["--profile", "with_pinned"]).env("PATH", ""));
+    let logs = stderr(&output);
+    assert_eq!(output.status.code(), Some(1), "{logs}");
+    assert_eq!(read(&dir.path().join("pyproject.toml")), pinned);
+    assert_eq!(read(&dir.path().join("uv.lock")), LOCK_BEFORE);
+    assert!(logs.contains("Failed to run 'uv':"), "{logs}");
+    assert!(logs.contains("Failed to rollback: 'Failed to run 'uv':"), "{logs}");
+}
+
 #[cfg(unix)]
 mod with_fake_uv {
     use super::{
