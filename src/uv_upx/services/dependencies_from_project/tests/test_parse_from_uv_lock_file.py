@@ -36,7 +36,7 @@ source = { editable = "." }
 
 def test_parse_from_uv_lock_uses_utf8(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     lock = tmp_path / "uv.lock"
-    lock.write_text(
+    _ = lock.write_text(
         'version = 1\n\n[[package]]\nname = "demo"\nversion = "1.0"\nsource = { editable = "café" }\n',
         encoding="utf-8",
     )
