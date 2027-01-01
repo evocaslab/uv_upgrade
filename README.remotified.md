@@ -234,6 +234,7 @@ Generated from `needs.yaml` (`needs render`).
 | `just` (tool)                                          | develop, ci, release            | required | every command is a recipe; rust-just is installed with uv tool in CI              |
 | `prek` (tool)                                          | develop, ci                     | required | runs the quality gate hooks                                                       |
 | `node` (tool)                                          | develop, ci                     | required | the markdownlint hook needs Node.js on PATH                                       |
+| `cargo` (tool)                                         | develop, test, ci               | required | the Rust port; q-check runs cargo fmt, clippy and test                            |
 | `gh` (tool)                                            | develop, release                | optional | watch the release workflow and the CI runs                                        |
 | `pypi.org,files.pythonhosted.org,github.com` (network) | develop, test, ci, release      | required | uv fetches packages and interpreters, prek fetches hooks, pushes go to GitHub     |
 <!-- needs:end -->

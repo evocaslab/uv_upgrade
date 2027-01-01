@@ -26,8 +26,8 @@ static PATTERN_DEPENDENCY_STRING: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 static PATTERN_VERSION_CONSTRAINT: LazyLock<Regex> = LazyLock::new(|| {
-    // Python builds the version class from the operator alternation, so it excludes `=`, `|`, `>`, `<`, `!`, `~`.
-    let pattern = format!(r"(?i)^\s*(?P<operator>{OPERATORS})\s*(?P<version>[^=|><!~]+)\s*$");
+    // The same class as in Python. `!` is allowed: it ends the epoch of a version like `1!2.0`.
+    let pattern = format!(r"(?i)^\s*(?P<operator>{OPERATORS})\s*(?P<version>[^=|><~]+)\s*$");
     #[expect(clippy::expect_used, reason = "the pattern is a constant and covered by the tests")]
     Regex::new(&pattern).expect("valid version constraint pattern")
 });
@@ -150,6 +150,17 @@ mod tests {
         let result = parse_dependency("foo<=32.0", false).unwrap();
         let mut expected = DependencyParsed::new(PackageName::new("foo"));
         expected.version_constraints = vec![constraint(Operator::LessOrEqual, "32.0")];
+        assert_eq!(result, expected);
+    }
+
+    #[test]
+    fn version_with_an_epoch() {
+        let result = parse_dependency("foo>=1!2.0,!=1!3.0", false).unwrap();
+        let mut expected = DependencyParsed::new(PackageName::new("foo"));
+        expected.version_constraints = vec![
+            constraint(Operator::GreaterOrEqual, "1!2.0"),
+            constraint(Operator::NotEqual, "1!3.0"),
+        ];
         assert_eq!(result, expected);
     }
 
