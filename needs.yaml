@@ -49,6 +49,14 @@ needs:
     check: command
     fix: install Node LTS (https://nodejs.org)
   - kind: tool
+    name: cargo
+    min: "1.88"
+    contexts: [develop, test, ci]
+    level: required
+    why: the Rust port; q-check runs cargo fmt, clippy and test
+    check: command
+    fix: "install Rust with rustfmt and clippy: https://rustup.rs"
+  - kind: tool
     name: gh
     contexts: [develop, release]
     level: optional

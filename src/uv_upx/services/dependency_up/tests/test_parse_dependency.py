@@ -83,6 +83,22 @@ from uv_upx.services.package_name import PackageName
                 marker='python_version<"3.11"',
             ),
         ),
+        (  # A version with an epoch
+            "foo>=1!2.0,!=1!3.0",
+            DependencyParsed(
+                package_name=PackageName("foo"),
+                version_constraints=[
+                    VersionConstraint(
+                        operator=">=",
+                        version="1!2.0",
+                    ),
+                    VersionConstraint(
+                        operator="!=",
+                        version="1!3.0",
+                    ),
+                ],
+            ),
+        ),
     ],
 )
 def test_parse_dependency(

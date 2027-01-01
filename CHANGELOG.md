@@ -12,6 +12,8 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ### Fixed
 
+- A constraint on a version with an epoch, such as `foo>=1!2.0`, no longer stops the run with
+  `Invalid version constraint`.
 - When uv rejects a local version such as `1.0+cpu`, `--profile with_pinned` now keeps it pinned on retry so
   other pins can still upgrade.
 - In the Rust CLI, Ctrl-C during `uv lock` or `uv sync` now restores the original `pyproject.toml` files and `uv.lock`.
