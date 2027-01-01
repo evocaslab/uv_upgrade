@@ -353,6 +353,17 @@ fn upgrade_local_segments_fallback() {
 }
 
 #[test]
+fn upgrade_preserves_wildcard_pin_after_lock() {
+    let before = PYPROJECT.replace("httpx>=0.24.0", "httpx==0.*");
+    let fixture = simple_fixture(&before);
+    let fake = FakeUv::new(&lock_after());
+    if let Some(actual) = assert_parity(Bin::Short, &["--profile", "with_pinned"], &fixture, &fake) {
+        assert_eq!(actual.exit_code, Some(0));
+        assert_eq!(actual.files[0].1, Some(before));
+    }
+}
+
+#[test]
 fn upgrade_pinned_retry_keeps_local_pin() {
     let local_package = "\n[[package]]\nname = \"foo\"\nversion = \"1.0.0+cpu\"\n";
     let before = PYPROJECT.replace(r#""httpx>=0.24.0""#, r#""foo==1.0.0+cpu", "httpx==0.24.0""#);

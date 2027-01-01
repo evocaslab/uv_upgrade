@@ -81,7 +81,9 @@ pub fn handle_version_constraint(
     profile: UpgradeProfile,
 ) -> bool {
     let movable = version_constraint.operator.is_put_if_different()
-        || (profile == UpgradeProfile::WithPinned && version_constraint.operator.is_pinned_allowed_to_change());
+        || (profile == UpgradeProfile::WithPinned
+            && version_constraint.operator.is_pinned_allowed_to_change()
+            && !version_constraint.version.ends_with(".*"));
     if movable && !is_same_version(&version_constraint.version, version_new) {
         version_new.clone_into(&mut version_constraint.version);
         return true;
@@ -146,6 +148,7 @@ mod tests {
             ("httpx>=0.24.0,<1", UpgradeProfile::Default, Some("httpx>=0.28.1,<1")),
             ("pydantic==2.0.0", UpgradeProfile::Default, None),
             ("pydantic==2.0.0", UpgradeProfile::WithPinned, Some("pydantic==2.12.5")),
+            ("pydantic==2.12.*", UpgradeProfile::WithPinned, None),
             ("pydantic>=2.12.5", UpgradeProfile::Default, None),
             ("foo>=1!2.0", UpgradeProfile::Default, Some("foo>=1!2.5")),
             (
