@@ -181,10 +181,14 @@ mod tests {
         std::fs::set_permissions(dir.path(), Permissions::from_mode(0o555)).unwrap();
         let root = File::create(dir.path().join("probe")).is_ok();
 
-        let written = replace_file(&path, NEW).and_then(|()| replace_file(&path, OLD));
+        let written = replace_file(&path, NEW);
+        let between = std::fs::read_to_string(&path);
+        let restored = replace_file(&path, OLD);
 
         std::fs::set_permissions(dir.path(), Permissions::from_mode(0o755)).unwrap();
         written.unwrap();
+        assert_eq!(between.unwrap(), NEW);
+        restored.unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), OLD);
         assert!(root || std::fs::metadata(&path).unwrap().ino() == before.ino());
     }
