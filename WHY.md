@@ -3,6 +3,30 @@
 `uv lock --upgrade` moves `uv.lock` forward and leaves the constraints in `pyproject.toml` behind. `uv-upx` writes the
 locked versions back into every `pyproject.toml` of the project or workspace, and restores the files if the run fails.
 
+## In plain words
+
+Think of a software project like a recipe book that lists the minimum version of each ingredient it needs, while a
+separate shopping receipt records the exact, newer versions that were actually tested and bought. Over time, the recipe
+book's listed minimums fall behind what the project already uses in practice. `uv-upx` automatically updates those
+listed dependency versions across a Python project's configuration files to match the newer versions already tested and
+locked. This saves developers from making tedious, error-prone manual edits across multiple files.
+
+## uv has `uv upgrade`: which one do you need?
+
+They move different ends of a constraint. Compared with uv 0.13.17 and uv-upx 0.5.0 on the same project:
+
+| `pyproject.toml`                   | after `uv upgrade`      | after `uv-upgrade`      |
+| ---------------------------------- | ----------------------- | ----------------------- |
+| `pydantic>=2.10.0`                 | unchanged               | `pydantic>=2.14.4`      |
+| `tomlkit>=0.12.0,<0.13`            | `tomlkit>=0.12.0,<0.16` | `tomlkit>=0.12.5,<0.13` |
+| `typer`                            | unchanged               | `typer>=0.30.1`         |
+| `pytest>=8.0.0` in the `dev` group | unchanged               | `pytest>=9.2.0`         |
+
+- To get past an upper limit, use `uv upgrade`: it is part of uv, and `uv-upgrade` never changes an upper limit.
+- To raise the lower limits to what you lock and test, dependency groups and workspace members included, use
+  `uv-upgrade`.
+- To only refresh `uv.lock`, `uv lock --upgrade` is enough.
+
 ## When not to use it
 
 - You publish a library and want wide minimum versions. Raising floors drops support for older versions.

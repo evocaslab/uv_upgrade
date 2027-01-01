@@ -15,8 +15,6 @@
 
 <!-- dossier:readme-badges:end -->
 
-[![PyPI version](https://img.shields.io/pypi/v/uv-upx)](https://pypi.org/project/uv-upx/)
-
 Upgrade the dependency constraints in the `pyproject.toml` files of a uv project or workspace to the versions `uv`
 locks.
 
@@ -42,66 +40,22 @@ dependencies = [
 ]
 ```
 
-## uv has `uv upgrade`: which one do you need?
+uv's own `uv upgrade` moves the upper limits that block a newer version; `uv-upgrade` raises the lower limits to what
+you lock and never changes an upper one. [Which one do you need?](WHY.md#uv-has-uv-upgrade-which-one-do-you-need)
 
-They move different ends of a constraint. Compared with uv 0.13.17 and uv-upx 0.5.0 on the same project:
-
-| `pyproject.toml`                   | after `uv upgrade`      | after `uv-upgrade`      |
-| ---------------------------------- | ----------------------- | ----------------------- |
-| `pydantic>=2.10.0`                 | unchanged               | `pydantic>=2.14.4`      |
-| `tomlkit>=0.12.0,<0.13`            | `tomlkit>=0.12.0,<0.16` | `tomlkit>=0.12.5,<0.13` |
-| `typer`                            | unchanged               | `typer>=0.30.1`         |
-| `pytest>=8.0.0` in the `dev` group | unchanged               | `pytest>=9.2.0`         |
-
-- To get past an upper limit, use `uv upgrade`: it is part of uv, and `uv-upgrade` never changes an upper limit.
-- To raise the lower limits to what you lock and test, dependency groups and workspace members included, use
-  `uv-upgrade`.
-- To only refresh `uv.lock`, `uv lock --upgrade` is enough.
-
-Other tools: [Why uv-upx, and when to pick another tool](WHY.md).
-
-## In plain words
-
-Think of a software project like a recipe book that lists the minimum version of each ingredient it needs, while a
-separate shopping receipt records the exact, newer versions that were actually tested and bought. Over time, the recipe
-book's listed minimums fall behind what the project already uses in practice. `uv-upx` automatically updates those
-listed dependency versions across a Python project's configuration files to match the newer versions already tested and
-locked. This saves developers from making tedious, error-prone manual edits across multiple files.
-
-## Install
+## Install 📦
 
 Needs [uv](https://docs.astral.sh/uv/getting-started/installation/). Run it from any directory except the project
-directory; it installs or upgrades the tool:
+directory:
 
 ```shell
-if ! command -v uv-upx &> /dev/null; then
-    uv tool install uv-upx
-else
-    uv tool upgrade uv-upx
-fi
-
-uv-upgrade --version
+uv tool install uv-upx
 ```
 
-Or run it without installing:
+Or run it without installing: `uvx --from uv-upx uv-upgrade`. Without `--from uv-upx`, `uvx uv-upgrade` runs a
+different package, [uv-upgrade](https://pypi.org/project/uv-upgrade/).
 
-```shell
-uvx uv-upx
-```
-
-Or the short command with uvx:
-
-```shell
-uvx --from uv-upx uv-upgrade
-```
-
-Note: `uvx uv-upgrade` (without `--from uv-upx`) runs a different package, [uv-upgrade](https://pypi.org/project/uv-upgrade/), not this one.
-
-Check that it is installed: `uv tool list --show-python`. Remove it with all data: `uv tool uninstall uv-upx`.
-
-Dev installation: [see here](docs_extra/dev.md#install-app-system-wide-in-development-mode).
-
-## Usage
+## Use 🚀
 
 Run it in the folder with the `pyproject.toml` (the project or workspace root):
 
@@ -109,133 +63,28 @@ Run it in the folder with the `pyproject.toml` (the project or workspace root):
 uv-upgrade
 ```
 
-or
-
-```shell
-uv-upx upgrade run
-```
-
-It is the same. But `uv-upx` provides more features.
-
-The common cases:
-
 - `>=` constraints move to the locked version; `==`, `<`, `<=`, `~=` and other upper bounds are left alone.
-- A dependency without a constraint gets `>=<locked version>`; `--keep-unconstrained` leaves it alone.
-- `--profile with_pinned` also upgrades `==` pins; `--interactive` asks to accept or reject each change.
+- A dependency without a constraint gets `>=<locked version>`.
+- Comments and formatting are kept, and a failed run rolls back `pyproject.toml` and `uv.lock`.
 
-Comments and formatting in `pyproject.toml` are kept, and a failed run rolls back `pyproject.toml` and `uv.lock`. Every
-rule, with examples: [behaviour](docs_extra/behaviour.md).
+## Docs 📚
 
-## JSON result
+- [Usage](docs/usage.md): options, other ways to run and install it, the JSON result, help and shell completion
+- [Behaviour](docs_extra/behaviour.md): every rewrite rule, with examples
+- [Why uv-upx](WHY.md): plain words, `uv upgrade`, other tools and when not to use it
+- [Development](docs/development.md): setup, the gate and the release
+- [Needs](docs/needs.md): what to install to run and work on it
+- [Architecture](ARCHITECTURE.md), [decision records](docs/decisions/), [user stories](docs/user-stories.md): how it is
+  built, why, and who uses it for what
+- [CHANGELOG.md](CHANGELOG.md): what changed in each release
+- [SECURITY.md](SECURITY.md): how to report a vulnerability
 
-From 0.6.0, not on PyPI yet on 2026-12-26: 0.5.0 answers `No such option: --json`.
+## Use with AI agents 🤖
 
-For scripts and agents, `uv-upgrade --json` (or `uv-upx upgrade run --json`) prints one JSON object on stdout; the logs
-and the output of `uv` go to stderr. It does not work with `--interactive`.
+Copy the `skills/uv-upx` folder into your agent's skills directory (for Claude Code, `.claude/skills/`). The skill,
+[SKILL.md](skills/uv-upx/SKILL.md), says which command to run for which goal and how to check the result; it runs no
+scripts and fetches nothing. Rules for agents that change this repo: [AGENTS.md](AGENTS.md).
 
-```json
-{
-  "schema_version": 1,
-  "status": "updated",
-  "changes": [
-    {
-      "file": "pyproject.toml",
-      "package": "httpx",
-      "old": ">=0.24.0",
-      "new": ">=0.28.1"
-    }
-  ],
-  "uv_steps": [
-    { "command": "uv lock --upgrade", "ok": true },
-    {
-      "command": "uv sync --all-groups --all-extras --all-packages",
-      "ok": true
-    }
-  ],
-  "rolled_back": false,
-  "error": null
-}
-```
-
-- `status`: `updated`, `unchanged`, `dry_run` or `failed`.
-- `changes`: what the run wrote. `file` is relative to the project root; `old` and `new` are the version constraints
-  (`old` is empty when there was none). With `rolled_back: true`, none of it is left on disk.
-- `uv_steps`: the `uv` commands in order. `rolled_back`: the files were restored.
-- `error`: the first failure, else `null`.
-
-A failed update or rollback exits with code 1, with or without `--json`; `status` is `failed`. An error before the
-update starts (no `uv.lock`, invalid TOML) exits non-zero and prints no JSON.
-
-## Get help
-
-You can run commands with the `--help` flag with more details.
-
-Exported versions:
-
-- for `uv-upgrade`:
-  - [cli_help_simple.md](docs_extra/cli_help_simple.md)
-- for `uv-upx`:
-  - [cli_help_advanced.md](docs_extra/cli_help_advanced.md)
-
-## Install CLI completion (Optional)
-
-This will install completion for the current shell. Available after restarting the shell.
-
-for `uv-upgrade`:
-
-```shell
-uv-upgrade --install-completion
-```
-
-for `uv-upx`:
-
-```shell
-uv-upx --install-completion
-```
-
-Note: relatively safe to run multiple times. It just adds extra newlines to your shell config when run multiple times.
-
-## Docs map
-
-- [ARCHITECTURE.md](ARCHITECTURE.md): how it is built.
-- [Decision records](docs/decisions/): choices made and why.
-- [User stories](docs/user-stories.md): who uses it and for what.
-- [Behaviour](docs_extra/behaviour.md): every rewrite rule, with examples.
-- [CHANGELOG.md](CHANGELOG.md): what changed in each release.
-- [SECURITY.md](SECURITY.md): how to report a vulnerability.
-
-## Use with AI agents
-
-The repo ships one agent skill, [skills/uv-upx/SKILL.md](skills/uv-upx/SKILL.md): which command to run for which goal
-and how to check the result. It runs no scripts and fetches nothing. Copy the `skills/uv-upx` folder into your agent's
-skills directory (for Claude Code, `.claude/skills/`) to use it. An agent checks a run with the
-[JSON result](#json-result). The rules for agents that change this repo are in [AGENTS.md](AGENTS.md); the design is in
-[ARCHITECTURE.md](ARCHITECTURE.md).
-
-## License
+## License 📄
 
 MIT, see [LICENSE.txt](LICENSE.txt). The brand artwork in `brand/` is CC-BY-4.0 ([brand book](docs/brand.md)).
-
-## Dev
-
-[Dev](docs_extra/dev.md): setup, the gate (`just q-check`) and the release.
-
-## Needs
-
-Generated from `needs.yaml` (`needs render`).
-
-<!-- prettier-ignore-start -->
-<!-- needs:begin (generated by scripts/needs.py render; do not edit) -->
-| Need | Contexts | Level | Why |
-| --- | --- | --- | --- |
-| `uv` (tool) | run, develop, test, ci, release | required | the tool runs `uv lock` and `uv sync`; it also builds, tests and runs the scripts |
-| `python` (tool) | develop, test, ci, release | optional | the interpreter of the dev environment |
-| `git` (tool) | develop, ci, release | required | version control, worktrees and release tags |
-| `just` (tool) | develop, ci, release | required | every command is a recipe; rust-just is installed with uv tool in CI |
-| `prek` (tool) | develop, ci | required | runs the quality gate hooks |
-| `node` (tool) | develop, ci | required | the markdownlint hook needs Node.js on PATH |
-| `cargo` (tool) | develop, test, ci | required | the Rust port; q-check runs cargo fmt, clippy and test |
-| `gh` (tool) | develop, release | optional | watch the release workflow and the CI runs |
-| `pypi.org,files.pythonhosted.org,github.com` (network) | develop, test, ci, release | required | uv fetches packages and interpreters, prek fetches hooks, pushes go to GitHub |
-<!-- needs:end -->
-<!-- prettier-ignore-end -->

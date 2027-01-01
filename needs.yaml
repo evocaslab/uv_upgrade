@@ -1,6 +1,6 @@
 # What this repo needs, by context. Schema and rules: HQ practices/needs-by-context.md.
 # Check:  needs lint && needs check --context develop
-# Render: needs render   (the README table between the needs markers)
+# Render: needs render   (the docs/needs.md table between the needs markers)
 version: 1
 needs:
   - kind: tool
