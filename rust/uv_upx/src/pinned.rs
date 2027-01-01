@@ -31,12 +31,13 @@ pub fn change_pinned_constraints(
 
                 let mut is_have_changes_for_dependency = false;
                 for version_constraint in &mut dependency_parsed.version_constraints {
-                    let pin_local =
-                        is_ignore_local_segments && version_constraint.version.contains(LOCAL_SEGMENT_CHAR_INDICATOR);
-                    if pin_local && version_constraint.operator.is_put_if_different() {
+                    if is_ignore_local_segments
+                        && version_constraint.operator.is_put_if_different()
+                        && version_constraint.version.contains(LOCAL_SEGMENT_CHAR_INDICATOR)
+                    {
                         version_constraint.operator = Operator::Equal;
                         is_have_changes_for_dependency = true;
-                    } else if !pin_local && version_constraint.operator.is_pinned_allowed_to_change() {
+                    } else if version_constraint.operator.is_pinned_allowed_to_change() {
                         version_constraint.operator = Operator::GreaterOrEqual;
                         is_have_changes_for_dependency = true;
                     }
