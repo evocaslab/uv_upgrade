@@ -20,6 +20,7 @@ pub struct FakeUv {
     lock_fail_once: bool,
     lock_fail_on: String,
     sync_fails: bool,
+    frozen_fails: bool,
 }
 
 /// The fake `uv` binary (the workspace crate `rust/fake_uv`), built once per test binary with the cargo of this
@@ -75,6 +76,7 @@ impl FakeUv {
             lock_fail_once: false,
             lock_fail_on: String::new(),
             sync_fails: false,
+            frozen_fails: false,
         }
     }
 
@@ -108,6 +110,13 @@ impl FakeUv {
         self
     }
 
+    /// The `uv sync --frozen` of the rollback fails.
+    #[must_use]
+    pub fn frozen_sync_fails(mut self) -> Self {
+        self.frozen_fails = true;
+        self
+    }
+
     /// Put the fake `uv` first on `PATH` of a command and pass it its settings.
     pub fn apply<'c>(&self, command: &'c mut Command) -> &'c mut Command {
         let bin = self.dir.path().join("bin");
@@ -123,6 +132,7 @@ impl FakeUv {
             .env("FAKE_UV_LOCK_FAIL_ON", &self.lock_fail_on)
             .env("FAKE_UV_LOCK_FAIL_ONCE", if self.lock_fail_once { "1" } else { "0" })
             .env("FAKE_UV_SYNC_FAILS", if self.sync_fails { "1" } else { "0" })
+            .env("FAKE_UV_FROZEN_FAILS", if self.frozen_fails { "1" } else { "0" })
     }
 
     /// The recorded calls, like `uv lock --upgrade`.

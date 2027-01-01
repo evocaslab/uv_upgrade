@@ -8,6 +8,7 @@
 //! - `FAKE_UV_LOCK_FAIL_ONCE`: `1` makes only the first `uv lock` fail (the local-segment fallback retries).
 //! - `FAKE_UV_LOCK_FAIL_ON`: only fail while this text appears in `pyproject.toml`.
 //! - `FAKE_UV_SYNC_FAILS`: `1` makes `uv sync` fail, except the `--frozen` one of the rollback.
+//! - `FAKE_UV_FROZEN_FAILS`: `1` makes the `uv sync --frozen` of the rollback fail.
 //! - `FAKE_UV_WAIT`: `lock` or `sync` writes a readiness marker and waits for Ctrl-C, except during rollback.
 
 use std::ffi::OsString;
@@ -98,7 +99,8 @@ fn lock(args: &[String], log: &PathBuf) -> Result<ExitCode, String> {
 }
 
 fn sync(args: &[String]) -> ExitCode {
-    if flag("FAKE_UV_SYNC_FAILS") && !args.iter().any(|arg| arg == "--frozen") {
+    let frozen = args.iter().any(|arg| arg == "--frozen");
+    if (frozen && flag("FAKE_UV_FROZEN_FAILS")) || (!frozen && flag("FAKE_UV_SYNC_FAILS")) {
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
