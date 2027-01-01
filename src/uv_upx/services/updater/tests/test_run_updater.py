@@ -6,6 +6,7 @@ from typer.testing import CliRunner
 from uv_upx.cli.main import app
 from uv_upx.services.local_segments.constants import ERROR_TEXT_PART_I_NON_EMPTY_LOCAL_SEGMENT
 from uv_upx.services.updater import UpdaterOptions, run_updater
+from uv_upx.services.updater import rollback_updater as rollback_updater_module
 from uv_upx.services.upgrade_profile import UpgradeProfile
 from uv_upx.tests.fake_uv import FakeUv
 
@@ -171,6 +172,26 @@ def test_nothing_to_upgrade_restores_lock(tmp_path: pathlib.Path, monkeypatch: p
     assert pyproject.read_text() == PYPROJECT
     assert uv_lock.read_text() == LOCK_BEFORE
     assert fake.commands == [UPGRADE]
+
+
+def test_failed_dry_run_rollback_returns_false(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _ = _project(tmp_path)
+    _ = FakeUv(lock_after_upgrade=LOCK_AFTER).install(monkeypatch)
+
+    def _fail_save(_path: pathlib.Path, _data: object) -> None:
+        msg = "disk full"
+        raise OSError(msg)
+
+    monkeypatch.setattr(rollback_updater_module, "toml_save", _fail_save)
+
+    success = run_updater(project_root_path=tmp_path, options=UpdaterOptions(dry_run=True))
+
+    assert not success
+    assert "Failed to rollback:" in caplog.text
 
 
 def test_failed_sync_rolls_back(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
