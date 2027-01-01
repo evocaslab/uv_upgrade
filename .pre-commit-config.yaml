@@ -152,12 +152,12 @@ repos:
         require_serial: true
 
       - id: needs-fresh
-        # needs.yaml lints, matches the ci workflows, and the README table is current (README.remotified.md follows).
+        # needs.yaml lints, matches the ci workflows, the docs/needs.md table is current and the README links to it.
         name: needs.yaml is current
         entry: bash -c 'needs lint && needs ci && needs render --check'
         language: python
-        additional_dependencies: ["evocaslab-needs==0.1.2"]
-        files: ^(needs\.yaml|README\.md|\.github/workflows/.*|\.python-version)$
+        additional_dependencies: ["evocaslab-needs==0.2.0"]
+        files: ^(needs\.yaml|README\.md|docs/needs\.md|\.github/workflows/.*|\.python-version)$
         pass_filenames: false
 
       - id: dev-flow
