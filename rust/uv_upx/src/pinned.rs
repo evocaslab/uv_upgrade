@@ -37,7 +37,12 @@ pub fn change_pinned_constraints(
                     if pin_local && version_constraint.operator.is_put_if_different() {
                         version_constraint.operator = Operator::Equal;
                         is_have_changes_for_dependency = true;
-                    } else if relax_pinned && !pin_local && version_constraint.operator.is_pinned_allowed_to_change() {
+                    } else if relax_pinned
+                        && !pin_local
+                        // `>=1.2.*` is not valid: only `==` and `!=` take a wildcard.
+                        && !version_constraint.version.ends_with(".*")
+                        && version_constraint.operator.is_pinned_allowed_to_change()
+                    {
                         version_constraint.operator = Operator::GreaterOrEqual;
                         is_have_changes_for_dependency = true;
                     }
