@@ -164,12 +164,13 @@ def test_restored_files_keep_their_line_ends(
 def test_nothing_to_upgrade_restores_lock(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     lock_up_to_date = LOCK_BEFORE + "\n# re-resolved\n"
     pyproject, uv_lock = _project(tmp_path)
-    _ = FakeUv(lock_after_upgrade=lock_up_to_date).install(monkeypatch)
+    fake = FakeUv(lock_after_upgrade=lock_up_to_date).install(monkeypatch)
 
     _ = run_updater(project_root_path=tmp_path, options=UpdaterOptions(no_sync=True))
 
     assert pyproject.read_text() == PYPROJECT
     assert uv_lock.read_text() == LOCK_BEFORE
+    assert fake.commands == [UPGRADE]
 
 
 def test_failed_sync_rolls_back(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:

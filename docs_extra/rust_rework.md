@@ -11,7 +11,7 @@ CLI shape).
 
 | Path                           | Content                                                                                           |
 | ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `Cargo.toml` (root)            | The cargo workspace: one member, `[workspace.lints]` (pedantic clippy, `unsafe_code = "forbid"`)  |
+| `Cargo.toml` (root)            | The cargo workspace: two members, `[workspace.lints]` (pedantic clippy, `unsafe_code = "forbid"`) |
 | `rust/uv_upx/`                 | The crate `uv-upx`: library + the two binaries `uv-upx` and `uv-upgrade`                          |
 | `rust/uv_upx/src/`             | One module per Python service (`collect`, `dependency/`, `updater`, `uv_runner`, `pyprojects`, …) |
 | `rust/uv_upx/tests/cli.rs`     | The CLI and the upgrade flow through the binaries with a fake `uv` (counterparts of the pytest)   |
