@@ -130,12 +130,12 @@ mod tests {
     use crate::uv_lock::DependenciesRegistry;
 
     fn registry() -> DependenciesRegistry {
-        DependenciesRegistry::from_pairs([("httpx", "0.28.1"), ("pydantic", "2.12.5")])
+        DependenciesRegistry::from_pairs([("httpx", "0.28.1"), ("pydantic", "2.12.5"), ("foo", "1!2.5")])
     }
 
     #[test]
     fn update_dependency_cases() {
-        let cases: [(&str, UpgradeProfile, Option<&str>); 7] = [
+        let cases = [
             ("httpx>=0.24.0", UpgradeProfile::Default, Some("httpx>=0.28.1")),
             ("httpx", UpgradeProfile::Default, Some("httpx>=0.28.1")),
             (
@@ -147,6 +147,16 @@ mod tests {
             ("pydantic==2.0.0", UpgradeProfile::Default, None),
             ("pydantic==2.0.0", UpgradeProfile::WithPinned, Some("pydantic==2.12.5")),
             ("pydantic>=2.12.5", UpgradeProfile::Default, None),
+            ("foo>=1!2.0", UpgradeProfile::Default, Some("foo>=1!2.5")),
+            (
+                "foo>=1!2.0,!=1!3.0",
+                UpgradeProfile::Default,
+                Some("foo>=1!2.5,!=1!3.0"),
+            ),
+            ("foo==1!2.0", UpgradeProfile::WithPinned, Some("foo==1!2.5")),
+            ("foo>=1!2.5", UpgradeProfile::Default, None),
+            ("foo!=2.0", UpgradeProfile::Default, None),
+            ("foo>=1,!=1.5", UpgradeProfile::Default, Some("foo>=1!2.5,!=1.5")),
         ];
         for (dependency, profile, expected) in cases {
             let mut parsed = parse_dependency(dependency, false).unwrap();

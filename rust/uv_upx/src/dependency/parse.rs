@@ -155,6 +155,12 @@ mod tests {
 
     #[test]
     fn version_with_an_epoch() {
+        let single = parse_dependency("foo>=1!2.0", false).unwrap();
+        let mut expected_single = DependencyParsed::new(PackageName::new("foo"));
+        expected_single.version_constraints = vec![constraint(Operator::GreaterOrEqual, "1!2.0")];
+        assert_eq!(single, expected_single);
+        assert_eq!(single.get_full_spec(), "foo>=1!2.0");
+
         let result = parse_dependency("foo>=1!2.0,!=1!3.0", false).unwrap();
         let mut expected = DependencyParsed::new(PackageName::new("foo"));
         expected.version_constraints = vec![
@@ -162,6 +168,25 @@ mod tests {
             constraint(Operator::NotEqual, "1!3.0"),
         ];
         assert_eq!(result, expected);
+        assert_eq!(result.get_full_spec(), "foo>=1!2.0,!=1!3.0");
+    }
+
+    #[test]
+    fn not_equal_constraints() {
+        let single = parse_dependency("foo!=2.0", false).unwrap();
+        let mut expected_single = DependencyParsed::new(PackageName::new("foo"));
+        expected_single.version_constraints = vec![constraint(Operator::NotEqual, "2.0")];
+        assert_eq!(single, expected_single);
+        assert_eq!(single.get_full_spec(), "foo!=2.0");
+
+        let combined = parse_dependency("foo>=1,!=1.5", false).unwrap();
+        let mut expected_combined = DependencyParsed::new(PackageName::new("foo"));
+        expected_combined.version_constraints = vec![
+            constraint(Operator::GreaterOrEqual, "1"),
+            constraint(Operator::NotEqual, "1.5"),
+        ];
+        assert_eq!(combined, expected_combined);
+        assert_eq!(combined.get_full_spec(), "foo>=1,!=1.5");
     }
 
     #[test]
@@ -180,6 +205,7 @@ mod tests {
     fn invalid_strings() {
         assert!(parse_dependency("foo @ https://example.com/foo.whl", false).is_err());
         assert!(parse_dependency("foo>=v1", false).is_err());
+        assert!(parse_dependency("foo>=1!=1.5", false).is_err());
         assert!(parse_dependency("", false).is_err());
     }
 
