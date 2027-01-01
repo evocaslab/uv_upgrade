@@ -79,6 +79,23 @@ fn missing_uv_lock_is_an_error() {
 }
 
 #[test]
+fn invalid_pyproject_toml_names_the_file_and_preserves_both_files() {
+    let invalid = "[project\n";
+    let dir = project(invalid, LOCK_BEFORE);
+    let pyproject = dir.path().join("pyproject.toml");
+    let output = run(upgrade_run(dir.path(), &[]).env("PATH", ""));
+
+    let logs = stderr(&output);
+    assert_eq!(output.status.code(), Some(1), "{logs}");
+    assert!(
+        logs.contains(&format!("Invalid TOML in {}:", pyproject.display())),
+        "{logs}"
+    );
+    assert_eq!(read(&pyproject), invalid);
+    assert_eq!(read(&dir.path().join("uv.lock")), LOCK_BEFORE);
+}
+
+#[test]
 fn missing_uv_rolls_back() {
     // The pinned profile rewrites `==` to `>=` before `uv lock`, so only the rollback restores the original bytes.
     let pinned = PYPROJECT.replace(">=", "==");
@@ -94,6 +111,10 @@ fn missing_uv_rolls_back() {
 
 #[cfg(unix)]
 mod with_fake_uv {
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::PermissionsExt;
+    use std::process::Stdio;
+
     use super::{
         FakeUv, LOCK_BEFORE, MEMBER_PYPROJECT, PYPROJECT, ROOT_PYPROJECT, SYNC, SYNC_FROZEN, UPGRADE, WORKSPACE_LOCK,
         lock_after, log_lines, project, read, run, stderr, upgrade_run, uv_upgrade, workspace,
@@ -241,6 +262,63 @@ mod with_fake_uv {
         assert_eq!(read(&dir.path().join("uv.lock")), LOCK_BEFORE);
         // uv's stderr is shown to the user.
         assert!(stderr(&output).contains("error: No solution found\n"));
+    }
+
+    #[test]
+    fn failed_interactive_prompt_rolls_back() {
+        let pinned = PYPROJECT.replace(">=", "==");
+        let dir = project(&pinned, LOCK_BEFORE);
+        let fake = FakeUv::new(&lock_after());
+        let mut command = upgrade_run(dir.path(), &["--interactive", "--profile", "with_pinned"]);
+        let output = run(fake.apply(command.stdin(Stdio::null())));
+
+        let logs = stderr(&output);
+        assert_eq!(output.status.code(), Some(1), "{logs}");
+        assert!(logs.contains("Interactive prompt failed:"), "{logs}");
+        assert!(logs.contains("Rollback completed."), "{logs}");
+        assert_eq!(read(&dir.path().join("pyproject.toml")), pinned);
+        assert_eq!(read(&dir.path().join("uv.lock")), LOCK_BEFORE);
+        assert_eq!(fake.commands(), [UPGRADE, SYNC_FROZEN]);
+    }
+
+    #[test]
+    fn failed_lock_removal_rolls_back() -> std::io::Result<()> {
+        let pinned = PYPROJECT.replace(">=", "==");
+        let dir = project(&pinned, LOCK_BEFORE);
+        let lock = dir.path().join("uv.lock");
+        let probe = dir.path().join("unlink-probe");
+        let fake = FakeUv::new(&lock_after());
+        fs::write(&probe, "")?;
+        let permissions = fs::metadata(dir.path())?.permissions();
+        fs::set_permissions(dir.path(), Permissions::from_mode(0o555))?;
+        let removal = fs::remove_file(&probe);
+        let output = if removal.is_ok() {
+            None
+        } else {
+            let mut command = upgrade_run(dir.path(), &["--profile", "with_pinned"]);
+            Some(fake.apply(&mut command).output())
+        };
+        fs::set_permissions(dir.path(), permissions)?;
+        let Some(output) = output else {
+            return Ok(()); // A privileged process can remove files despite the directory mode.
+        };
+        assert_eq!(
+            removal.map_err(|error| error.kind()),
+            Err(std::io::ErrorKind::PermissionDenied)
+        );
+
+        let output = output?;
+        let logs = stderr(&output);
+        assert_eq!(output.status.code(), Some(1), "{logs}");
+        assert!(
+            logs.contains(&format!("Failed to remove {}:", lock.display())),
+            "{logs}"
+        );
+        assert!(logs.contains("Rollback completed."), "{logs}");
+        assert_eq!(read(&dir.path().join("pyproject.toml")), pinned);
+        assert_eq!(read(&lock), LOCK_BEFORE);
+        assert_eq!(fake.commands(), [UPGRADE, SYNC_FROZEN]);
+        Ok(())
     }
 
     #[test]

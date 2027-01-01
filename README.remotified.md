@@ -57,7 +57,8 @@ different package, [uv-upgrade](https://pypi.org/project/uv-upgrade/).
 
 ## Use 🚀
 
-Run it in the folder with the `pyproject.toml` (the project or workspace root):
+Run it in the folder with the `pyproject.toml` (the project or workspace root). If `uv.lock` does not exist yet,
+run `uv lock` first.
 
 ```shell
 uv-upgrade
