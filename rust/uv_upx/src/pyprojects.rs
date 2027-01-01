@@ -125,8 +125,10 @@ pub fn get_all_pyprojects_by_project_root_path(project_root_path: &Path) -> Resu
     let members = get_pyproject_paths_by_globs(project_root_path, &workspace.members);
     let excluded = get_pyproject_paths_by_globs(project_root_path, &workspace.exclude);
 
+    // The root is listed already; a member pattern such as "." matches it again.
+    let root_path = root.path.clone();
     let mut items = vec![root];
-    for path in members.difference(&excluded) {
+    for path in members.difference(&excluded).filter(|path| **path != root_path) {
         items.push(PyProject::load(path.clone())?);
     }
     Ok(items)

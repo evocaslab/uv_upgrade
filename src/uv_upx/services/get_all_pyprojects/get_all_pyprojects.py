@@ -37,7 +37,8 @@ def get_all_pyprojects_by_project_root_path(
     members_paths_set = get_pyproject_paths_by_globs(project_root_path, workspace_config.members)
     exclude_paths_set = get_pyproject_paths_by_globs(project_root_path, workspace_config.exclude)
 
-    result_paths_set = members_paths_set - exclude_paths_set
+    # The root is listed already; a member pattern such as "." matches it again.
+    result_paths_set = members_paths_set - exclude_paths_set - {root_pyproject_path}
 
     for path in result_paths_set:
         data = toml_load(path)

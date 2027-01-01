@@ -16,6 +16,8 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
   `Invalid version constraint`.
 - When uv rejects a local version such as `1.0+cpu`, `--profile with_pinned` now keeps it pinned on retry so
   other pins can still upgrade.
+- The retry for a rejected local version no longer relaxes `==` pins without `--profile with_pinned`.
+- A workspace whose `members` match the root no longer lists the root `pyproject.toml` twice.
 - In the Rust CLI, Ctrl-C during `uv lock` or `uv sync` now restores the original `pyproject.toml` files and `uv.lock`.
 - A dry run or a rollback leaves the line ends of the files as they were. Before, CRLF became LF on Linux and macOS,
   and LF became CRLF on Windows.

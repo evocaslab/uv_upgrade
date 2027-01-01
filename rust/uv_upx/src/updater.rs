@@ -101,7 +101,7 @@ fn update_lock_file_with_fallback(
             // Workaround for dependencies with local segments.
             logging::error(LOGGER_RUN, &LOCAL_SEGMENTS_MESSAGE);
             rollback_updater(rollback_data, options.rollback_without_sync(), report)?;
-            change_pinned_constraints(collected, true)?;
+            change_pinned_constraints(collected, true, options.profile == UpgradeProfile::WithPinned)?;
             update_lock_file(project_root_path, report)
         }
         Err(error) => Err(error),
@@ -204,7 +204,7 @@ fn apply_updates(
 ) -> Result<bool> {
     // It rewrites files, so a failure here is rolled back like any later one.
     if options.profile == UpgradeProfile::WithPinned {
-        change_pinned_constraints(collected, false)?;
+        change_pinned_constraints(collected, false, true)?;
     }
     update_lock_file_with_fallback(project_root_path, collected, rollback_data, options, report)?;
 

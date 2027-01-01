@@ -19,6 +19,7 @@ pub const LOCAL_SEGMENT_CHAR_INDICATOR: char = '+';
 pub fn change_pinned_constraints(
     collected_top_level_dependencies: &CollectedTopLevelDependencies,
     is_ignore_local_segments: bool,
+    relax_pinned: bool,
 ) -> Result<()> {
     let mut copied = collected_top_level_dependencies.clone();
 
@@ -36,7 +37,7 @@ pub fn change_pinned_constraints(
                     if pin_local && version_constraint.operator.is_put_if_different() {
                         version_constraint.operator = Operator::Equal;
                         is_have_changes_for_dependency = true;
-                    } else if !pin_local && version_constraint.operator.is_pinned_allowed_to_change() {
+                    } else if relax_pinned && !pin_local && version_constraint.operator.is_pinned_allowed_to_change() {
                         version_constraint.operator = Operator::GreaterOrEqual;
                         is_have_changes_for_dependency = true;
                     }
@@ -75,11 +76,19 @@ dependencies = ["foo==1.0+cpu", "bar>=2.0+cpu", "baz==3.0"]
         std::fs::write(&path, original)?;
         let collected = collect_top_level_dependencies(dir.path(), CollectOptions::default())?;
 
-        change_pinned_constraints(&collected, true)?;
+        change_pinned_constraints(&collected, true, true)?;
 
         assert_eq!(
             std::fs::read_to_string(path)?,
             original.replace("bar>=", "bar==").replace("baz==", "baz>=")
+        );
+
+        // The default profile moves no `==` pin.
+        std::fs::write(dir.path().join("pyproject.toml"), original)?;
+        change_pinned_constraints(&collected, true, false)?;
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("pyproject.toml"))?,
+            original.replace("bar>=", "bar==")
         );
         Ok(())
     }

@@ -179,7 +179,8 @@ cancelled, `verdict` says "NOT RUN", and nothing is published; rerun it with
 `gh run rerun <run-id> -R evocaslab/uv_upgrade --failed`.
 
 1. Update dependencies (see above), land the user-visible changes with their `CHANGELOG.md` lines under `Unreleased`.
-2. `uv version --bump minor` (or `patch`), `just dev-sync`; rename `Unreleased` to `[X.Y.Z] - date` in
+2. `uv version --bump minor` (or `patch`), set the same `version` under `[workspace.package]` in `Cargo.toml`,
+   `just dev-sync`; rename `Unreleased` to `[X.Y.Z] - date` in
    `CHANGELOG.md`, add a fresh `Unreleased` and the compare links; `just q-check`; commit and push to `main`.
 3. Wait for green CI on `main` (and the last `nightly` and `nightly-macos` runs), then `just release`.
 4. Watch `gh run list -R evocaslab/uv_upgrade --workflow release.yml`; check <https://pypi.org/project/uv-upx>.
