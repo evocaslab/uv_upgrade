@@ -202,6 +202,10 @@ fn apply_updates(
     options: UpdaterOptions,
     report: &mut RunReport,
 ) -> Result<bool> {
+    // It rewrites files, so a failure here is rolled back like any later one.
+    if options.profile == UpgradeProfile::WithPinned {
+        change_pinned_constraints(collected, false)?;
+    }
     update_lock_file_with_fallback(project_root_path, collected, rollback_data, options, report)?;
 
     let dependencies_registry = get_dependencies_from_project(project_root_path)?;
@@ -254,9 +258,6 @@ pub fn run_updater(project_root_path: &Path, options: UpdaterOptions) -> Result<
     )?;
 
     uv_runner::install_interrupt_handler()?;
-    if options.profile == UpgradeProfile::WithPinned {
-        change_pinned_constraints(&collected, false)?;
-    }
 
     let mut report = RunReport::new(project_root_path, options.json_output);
     let mut is_updated = false;
