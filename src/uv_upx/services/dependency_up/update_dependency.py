@@ -107,12 +107,13 @@ def handle_version_constraint(
     """Handle a single version constraint.
 
     Change it in-place. Because, for now, it is simpler than rebuilding the whole object.
-    Operators other than `>=` (and `==` with the pinned profile) are left alone
+    Operators other than `>=` (and exact `==` pins with the pinned profile) are left alone
     (`VERSION_OPERATORS_I_EXPLICIT_IGNORE` lists the known ones).
     """
     is_changeable = version_constraint.operator in VERSION_OPERATORS_I_PUT_IF_DIFFERENT or (
         profile is UpgradeProfile.WITH_PINNED
         and version_constraint.operator in VERSION_OPERATORS_I_PINNED_ALLOWED_TO_CHANGE
+        and not version_constraint.version.endswith(".*")
     )
     if not is_changeable or is_same_version(version_constraint.version, version_new):
         return False

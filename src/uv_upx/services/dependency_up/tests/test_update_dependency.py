@@ -37,6 +37,7 @@ def dependencies_registry() -> DependenciesRegistry:
         # Pinned: changed only with the "with_pinned" profile.
         ("pydantic==2.0.0", UpgradeProfile.DEFAULT, None),
         ("pydantic==2.0.0", UpgradeProfile.WITH_PINNED, "pydantic==2.12.5"),
+        ("pydantic==2.12.*", UpgradeProfile.WITH_PINNED, None),
         # Already up to date.
         ("pydantic>=2.12.5", UpgradeProfile.DEFAULT, None),
         # Version epochs are kept when updating constraints.
