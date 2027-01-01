@@ -42,7 +42,7 @@ def finalize_updating(
             case Ok():
                 pass
             case Err(e):
-                raise e
+                logging.getLogger(__name__).error(e)
 
         logger.info("Updated uv.lock successfully.")
     else:

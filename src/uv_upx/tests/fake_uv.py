@@ -23,6 +23,8 @@ class FakeUv:
     """Only return the configured lock error while this text appears in pyproject.toml."""
     sync_fails: bool = False
     """`uv sync` fails, except the `--frozen` one of the rollback."""
+    relock_fails: bool = False
+    """The plain `uv lock` after the upgrade fails."""
     interrupt_at: list[str] | None = None
     """The command during which the user presses Ctrl-C."""
 
@@ -40,6 +42,9 @@ class FakeUv:
         returncode = 0
         stderr = ""
         match args:
+            case ["uv", "lock"] if self.relock_fails:
+                returncode = 1
+                stderr = "error: No solution found\n"
             case ["uv", "lock", *flags]:
                 if "--upgrade" in flags:
                     _ = (cwd / NAME_OF_UV_LOCK_FILE).write_text(self.lock_after_upgrade)
