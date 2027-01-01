@@ -92,4 +92,22 @@ dependencies = ["foo==1.0+cpu", "bar>=2.0+cpu", "baz==3.0"]
         );
         Ok(())
     }
+
+    #[test]
+    fn a_wildcard_pin_is_not_relaxed() -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("pyproject.toml");
+        let original = r#"[project]
+name = "demo"
+version = "0.1.0"
+dependencies = ["foo==1.2.*", "bar==3.0"]
+"#;
+        std::fs::write(&path, original)?;
+        let collected = collect_top_level_dependencies(dir.path(), CollectOptions::default())?;
+
+        change_pinned_constraints(&collected, false, true)?;
+
+        assert_eq!(std::fs::read_to_string(path)?, original.replace("bar==", "bar>="));
+        Ok(())
+    }
 }

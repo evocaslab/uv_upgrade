@@ -40,6 +40,8 @@ def change_pinned_constraints(
                     elif (
                         relax_pinned
                         and not pin_local
+                        # `>=1.2.*` is not valid: only `==` and `!=` take a wildcard.
+                        and not version_constraint.version.endswith(".*")
                         and version_constraint.operator in VERSION_OPERATORS_I_PINNED_ALLOWED_TO_CHANGE
                     ):
                         version_constraint.operator = VERSION_OPERATOR_I_GREATER_OR_EQUAL

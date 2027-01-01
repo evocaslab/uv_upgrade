@@ -14,6 +14,8 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 - A constraint on a version with an epoch, such as `foo>=1!2.0`, no longer stops the run with
   `Invalid version constraint`.
+- `--profile with_pinned` leaves a wildcard pin such as `foo==1.2.*` as it is. Before, it became the invalid
+  `foo>=1.2.*` and the run was rolled back.
 - When uv rejects a local version such as `1.0+cpu`, `--profile with_pinned` now keeps it pinned on retry so
   other pins can still upgrade.
 - The retry for a rejected local version no longer relaxes `==` pins without `--profile with_pinned`.
