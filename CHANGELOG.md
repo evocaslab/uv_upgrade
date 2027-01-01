@@ -12,6 +12,8 @@ versions: [SemVer](https://semver.org/) (breaking or new feature = minor while `
 
 ### Fixed
 
+- The Python CLI now displays folder and group names containing characters such as `&` and `<` literally in
+  `--interactive` prompts without failing to parse the prompt.
 - The Python CLI reads `uv.lock` as UTF-8, so non-ASCII content works on Windows with a non-UTF-8 locale.
 - A constraint on a version with an epoch, such as `foo>=1!2.0`, no longer stops the run with
   `Invalid version constraint`.
