@@ -19,6 +19,7 @@ def change_pinned_constraints(
     #
     *,
     is_ignore_local_segments: bool = False,
+    relax_pinned: bool = True,
 ) -> None:
     copied_dependencies = copy.deepcopy(collected_top_level_dependencies)
 
@@ -36,7 +37,11 @@ def change_pinned_constraints(
                         version_constraint.operator = VERSION_OPERATOR_I_EQUAL
                         is_have_changes_for_dependency = True
 
-                    elif not pin_local and version_constraint.operator in VERSION_OPERATORS_I_PINNED_ALLOWED_TO_CHANGE:
+                    elif (
+                        relax_pinned
+                        and not pin_local
+                        and version_constraint.operator in VERSION_OPERATORS_I_PINNED_ALLOWED_TO_CHANGE
+                    ):
                         version_constraint.operator = VERSION_OPERATOR_I_GREATER_OR_EQUAL
                         is_have_changes_for_dependency = True
 

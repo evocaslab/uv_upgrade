@@ -64,6 +64,7 @@ def _update_lock_file_with_fallback(
             change_pinned_constraints(
                 collected_top_level_dependencies=collected_top_level_dependencies,
                 is_ignore_local_segments=True,
+                relax_pinned=options.profile is UpgradeProfile.WITH_PINNED,
             )
 
             update_lock_file(
