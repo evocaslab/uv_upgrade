@@ -29,7 +29,7 @@ OPERATORS = [">=", "==", "<", "<=", "~=", ">", "!=", "==="]
 
 names = st.from_regex(r"[A-Za-z][A-Za-z0-9]{0,7}([-_.][A-Za-z0-9]{1,5}){0,2}", fullmatch=True)
 extras = st.lists(st.from_regex(r"[a-z][a-z0-9]{0,5}", fullmatch=True), max_size=3, unique=True)
-versions = st.from_regex(r"[0-9]{1,3}(\.[0-9]{1,3}){0,3}", fullmatch=True)
+versions = st.from_regex(r"([0-9]{1,2}!)?[0-9]{1,3}(\.[0-9]{1,3}){0,3}", fullmatch=True)
 constraints = st.lists(st.tuples(st.sampled_from(OPERATORS), versions), max_size=3)
 markers = st.one_of(st.none(), st.sampled_from(['python_version >= "3.10"', "sys_platform == 'linux'"]))
 profiles = st.sampled_from(list(UpgradeProfile))
@@ -46,6 +46,14 @@ def _numbers(version: str) -> list[int]:
     """Release numbers padded to 4 parts, so `1.0` and `1.0.0` match: the test's own oracle."""
     parts = [int(part) for part in version.split(".")]
     return parts + [0] * (4 - len(parts))
+
+
+def _same_version(current: str, new: str) -> bool:
+    if current == new:
+        return True
+    if "!" in current or "!" in new:
+        return False
+    return _numbers(current) == _numbers(new)
 
 
 @given(versions, st.from_regex(r"[a-z0-9]{1,8}(\.[a-z0-9]{1,8})?", fullmatch=True))
@@ -118,7 +126,7 @@ def test_update_only_touches_lower_bounds(  # noqa: PLR0913, PLR0917
 
     changeable = {">=", "=="} if profile is UpgradeProfile.WITH_PINNED else {">="}
     expected = [
-        (op, locked if op in changeable and _numbers(ver) != _numbers(locked) else ver) for op, ver in constraint
+        (op, locked if op in changeable and not _same_version(ver, locked) else ver) for op, ver in constraint
     ] or [(">=", locked)]
     assert [(vc.operator, vc.version) for vc in parsed.version_constraints] == expected
     assert parsed.extras == extra

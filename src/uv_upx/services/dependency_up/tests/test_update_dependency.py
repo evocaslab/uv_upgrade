@@ -14,6 +14,7 @@ def dependencies_registry() -> DependenciesRegistry:
         {
             PackageName("httpx"): Version("0.28.1"),
             PackageName("pydantic"): Version("2.12.5"),
+            PackageName("foo"): Version("1!2.5"),
         },
     )
 
@@ -38,6 +39,14 @@ def dependencies_registry() -> DependenciesRegistry:
         ("pydantic==2.0.0", UpgradeProfile.WITH_PINNED, "pydantic==2.12.5"),
         # Already up to date.
         ("pydantic>=2.12.5", UpgradeProfile.DEFAULT, None),
+        # Version epochs are kept when updating constraints.
+        ("foo>=1!2.0", UpgradeProfile.DEFAULT, "foo>=1!2.5"),
+        ("foo>=1!2.0,!=1!3.0", UpgradeProfile.DEFAULT, "foo>=1!2.5,!=1!3.0"),
+        ("foo==1!2.0", UpgradeProfile.WITH_PINNED, "foo==1!2.5"),
+        ("foo>=1!2.5", UpgradeProfile.DEFAULT, None),
+        # `!=` constraints stay untouched.
+        ("foo!=2.0", UpgradeProfile.DEFAULT, None),
+        ("foo>=1,!=1.5", UpgradeProfile.DEFAULT, "foo>=1!2.5,!=1.5"),
     ],
 )
 def test_update_dependency(

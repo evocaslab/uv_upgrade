@@ -54,6 +54,56 @@ def test_upgrade_writes_pyproject_and_syncs(tmp_path: pathlib.Path, monkeypatch:
     assert fake.commands == [UPGRADE, SYNC]
 
 
+def test_upgrade_keeps_version_epoch(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pyproject = tmp_path / "pyproject.toml"
+    uv_lock = tmp_path / "uv.lock"
+    before = """[project]
+name = "demo"
+version = "0.1.0"
+dependencies = [
+    "foo>=1!2.0,!=1!3.0",
+    "bar!=2.0",
+    "baz>=1,!=1.5",
+]
+"""
+    lock_before = """version = 1
+
+[[package]]
+name = "foo"
+version = "1!2.0"
+
+[[package]]
+name = "bar"
+version = "2.1"
+
+[[package]]
+name = "baz"
+version = "1.2"
+"""
+    lock_after = """version = 1
+
+[[package]]
+name = "foo"
+version = "1!2.5"
+
+[[package]]
+name = "bar"
+version = "2.2"
+
+[[package]]
+name = "baz"
+version = "1.8"
+"""
+    _ = pyproject.write_text(before)
+    _ = uv_lock.write_text(lock_before)
+    _ = FakeUv(lock_after_upgrade=lock_after).install(monkeypatch)
+
+    success = run_updater(project_root_path=tmp_path, options=UpdaterOptions(no_sync=True))
+
+    assert success
+    assert pyproject.read_text() == before.replace("foo>=1!2.0", "foo>=1!2.5").replace("baz>=1,", "baz>=1.8,")
+
+
 def test_pinned_retry_keeps_local_pin(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     local_package = '\n[[package]]\nname = "foo"\nversion = "1.0.0+cpu"\n'
     pyproject, _ = _project(tmp_path, LOCK_BEFORE + local_package)

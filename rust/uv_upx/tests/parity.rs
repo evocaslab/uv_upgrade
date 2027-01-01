@@ -200,6 +200,74 @@ fn upgrade_simple_project() {
 }
 
 #[test]
+fn upgrade_version_with_epoch() {
+    let before = r#"[project]
+name = "demo"
+version = "0.1.0"
+dependencies = [
+    "foo>=1!2.0,!=1!3.0",
+    "bar!=2.0",
+    "baz>=1,!=1.5",
+    "qux==1!1.0",
+]
+"#;
+    let lock_before = r#"version = 1
+
+[[package]]
+name = "foo"
+version = "1!2.0"
+
+[[package]]
+name = "bar"
+version = "2.1"
+
+[[package]]
+name = "baz"
+version = "1.2"
+
+[[package]]
+name = "qux"
+version = "1!1.0"
+"#;
+    let lock_after = r#"version = 1
+
+[[package]]
+name = "foo"
+version = "1!2.5"
+
+[[package]]
+name = "bar"
+version = "2.2"
+
+[[package]]
+name = "baz"
+version = "1.8"
+
+[[package]]
+name = "qux"
+version = "1!1.5"
+"#;
+    let fixture = vec![
+        ("pyproject.toml", before.to_owned()),
+        ("uv.lock", lock_before.to_owned()),
+    ];
+    let fake = FakeUv::new(lock_after);
+    let expected = before
+        .replace("foo>=1!2.0", "foo>=1!2.5")
+        .replace("baz>=1,", "baz>=1.8,");
+    if let Some(actual) = assert_parity(Bin::Short, &["--no-sync"], &fixture, &fake) {
+        assert_eq!(actual.exit_code, Some(0));
+        assert_eq!(actual.files[0].1.as_deref(), Some(expected.as_str()));
+    }
+    let pinned_args = ["--no-sync", "--profile", "with_pinned"];
+    let expected_pinned = expected.replace("qux==1!1.0", "qux==1!1.5");
+    if let Some(actual) = assert_parity(Bin::Short, &pinned_args, &fixture, &fake) {
+        assert_eq!(actual.exit_code, Some(0));
+        assert_eq!(actual.files[0].1.as_deref(), Some(expected_pinned.as_str()));
+    }
+}
+
+#[test]
 fn upgrade_no_sync_dry_run_verbose() {
     let fake = FakeUv::new(&lock_after());
     for args in [
