@@ -34,7 +34,7 @@ PATTERN_I_VERSION_CONSTRAINT: Final[Pattern[str]] = re.compile(
 \s*
 (?P<operator>{VERSION_OPERATORS_AS_OR})          # version operator
 \s*
-(?P<version>[^=|><~]+)                           # version value, `!` ends an epoch (`1!2.0`)
+(?P<version>[^{VERSION_OPERATORS_AS_OR}]+)                # version value
 \s*$
 """,
     re.IGNORECASE | re.VERBOSE,

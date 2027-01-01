@@ -27,7 +27,7 @@ static PATTERN_DEPENDENCY_STRING: LazyLock<Regex> = LazyLock::new(|| {
 
 static PATTERN_VERSION_CONSTRAINT: LazyLock<Regex> = LazyLock::new(|| {
     // The same class as in Python. `!` is allowed: it ends the epoch of a version like `1!2.0`.
-    let pattern = format!(r"(?i)^\s*(?P<operator>{OPERATORS})\s*(?P<version>[^=|><~]+)\s*$");
+    let pattern = format!(r"(?i)^\s*(?P<operator>{OPERATORS})\s*(?P<version>[^=|><!~]+)\s*$");
     #[expect(clippy::expect_used, reason = "the pattern is a constant and covered by the tests")]
     Regex::new(&pattern).expect("valid version constraint pattern")
 });
