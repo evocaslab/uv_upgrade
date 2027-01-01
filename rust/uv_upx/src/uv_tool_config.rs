@@ -104,6 +104,7 @@ mod tests {
     use std::path::Path;
 
     use super::{UvToolConfig, get_workspace_source_names, read_uv_tool_config};
+    use crate::error::Error;
     use crate::package_name::PackageName;
     use crate::toml_access::toml_parse;
 
@@ -117,6 +118,26 @@ mod tests {
         let workspace = read_uv_tool_config(&data, Path::new("x")).unwrap().workspace;
         assert_eq!(workspace.members, vec!["packages/*"]);
         assert_eq!(workspace.exclude, vec!["packages/seeds"]);
+    }
+
+    #[test]
+    fn read_refuses_workspace_lists_that_are_not_strings() {
+        for (text, expected) in [
+            (
+                "[tool.uv.workspace]\nmembers = \"packages/*\"\n",
+                "tool.uv.workspace.members must be a list of strings",
+            ),
+            (
+                "[tool.uv.workspace]\nexclude = [1]\n",
+                "tool.uv.workspace.exclude must be a list of strings",
+            ),
+        ] {
+            let result = read_uv_tool_config(&doc(text), Path::new("x"));
+            assert!(
+                matches!(result, Err(Error::Validation { ref detail, .. }) if detail == expected),
+                "{text}: {result:?}"
+            );
+        }
     }
 
     #[test]

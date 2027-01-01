@@ -61,6 +61,22 @@ fn a_failed_pinned_rewrite_restores_the_files_and_says_so() {
 }
 
 #[test]
+fn a_failed_rollback_is_reported_and_not_rolled_back() {
+    let fake = FakeUv::new(WORKSPACE_LOCK).sync_fails().frozen_sync_fails();
+    let (dir, _member) = workspace();
+    let mut command = uv_upx();
+    command.args(["upgrade", "run", "--json", "--project"]).arg(dir.path());
+    let output = run(fake.apply(&mut command));
+
+    assert_eq!(output.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["status"], "failed");
+    assert_eq!(report["rolled_back"], false);
+    let log = String::from_utf8_lossy(&output.stderr);
+    assert!(log.contains("Failed to rollback:"), "{log}");
+}
+
+#[test]
 fn json_refuses_interactive() {
     let output = run(uv_upx().args(["upgrade", "run", "--json", "--interactive"]));
     assert_eq!(output.status.code(), Some(2));

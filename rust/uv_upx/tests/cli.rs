@@ -55,6 +55,21 @@ fn project_must_be_a_directory() {
 }
 
 #[test]
+fn completion_refuses_an_unsupported_shell() {
+    let home = tempfile::tempdir().unwrap();
+    for flag in ["--show-completion", "--install-completion"] {
+        let output = run(uv_upx().arg(flag).env("SHELL", "/bin/tcsh").env("HOME", home.path()));
+        assert_eq!(output.status.code(), Some(1), "{flag}");
+        assert!(
+            stderr(&output).contains("is not supported for completion"),
+            "{flag}: {}",
+            stderr(&output)
+        );
+    }
+    assert_eq!(std::fs::read_dir(home.path()).unwrap().count(), 0);
+}
+
+#[test]
 fn missing_uv_lock_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
     common::write(&dir.path().join("pyproject.toml"), PYPROJECT);

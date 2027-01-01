@@ -122,6 +122,21 @@ mod tests {
     use std::path::Path;
 
     use super::{DependenciesRegistry, parse_from_uv_lock_file};
+    use crate::error::Error;
+
+    #[test]
+    fn parse_from_uv_lock_file_refuses_a_package_without_a_string_name() {
+        for content in [
+            "[[package]]\nversion = \"1.0.0\"\n",
+            "[[package]]\nname = 123\nversion = \"1.0.0\"\n",
+        ] {
+            let result = parse_from_uv_lock_file(content, Path::new("uv.lock"));
+            assert!(
+                matches!(result, Err(Error::Validation { ref detail, .. }) if detail == "a [[package]] entry has no string `name`"),
+                "{content}: {result:?}"
+            );
+        }
+    }
 
     #[test]
     fn parse_from_uv_lock_file_skips_packages_without_version() {
