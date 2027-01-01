@@ -31,12 +31,12 @@ def ask_interactive_confirmation(
     print("=" * 40)
     print(f"In file: {path.as_uri()}")
     folder_name = path.parent.name
-    print_formatted_text(HTML(f"Parent folder: <b>{folder_name}</b>"))
+    print_formatted_text(HTML(f"Parent folder: <b>{escape(folder_name)}</b>"))
 
     group_title = str(group.section)
     if group.group_name:
         group_title += f"[{group.group_name}]"
-    print_formatted_text(HTML(f"Group: <b>{group_title}</b>"))
+    print_formatted_text(HTML(f"Group: <b>{escape(group_title)}</b>"))
 
     message = HTML(
         "".join(
