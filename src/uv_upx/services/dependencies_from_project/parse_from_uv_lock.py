@@ -15,5 +15,5 @@ def parse_from_uv_lock(
     return parse_from_uv_lock_file(
         content=get_and_check_path_to_uv_lock(
             workdir,
-        ).read_text(),
+        ).read_text(encoding="utf-8"),
     )

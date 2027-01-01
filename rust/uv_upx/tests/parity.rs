@@ -200,6 +200,16 @@ fn upgrade_simple_project() {
 }
 
 #[test]
+fn upgrade_with_utf8_in_lock() {
+    let upgraded_lock = format!("{}source = {{ editable = \"café\" }}\n", lock_after());
+    let fake = FakeUv::new(&upgraded_lock);
+    if let Some(actual) = assert_parity(Bin::Short, &["--no-sync"], &simple_fixture(PYPROJECT), &fake) {
+        assert_eq!(actual.exit_code, Some(0));
+        assert_eq!(actual.files[1].1.as_deref(), Some(upgraded_lock.as_str()));
+    }
+}
+
+#[test]
 fn upgrade_version_with_epoch() {
     let before = r#"[project]
 name = "demo"
